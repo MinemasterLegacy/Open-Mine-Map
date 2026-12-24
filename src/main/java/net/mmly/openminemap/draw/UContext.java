@@ -122,56 +122,19 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
         drawContext.blit(GuiPipeline.TEXTURED, identifier, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, textureAlphaColor);
     }
 
-    public static void drawTriangle(int[][] triangle, int fillColor) {
-        drawContext.guiRenderState.addGuiElement(new ColoredPolygonGuiElementRenderState(
-                drawContext.pose(),
-                new int[][][] {triangle},
-                triangle[0][0],
-                triangle[0][1],
-                triangle[1][0],
-                triangle[1][1],
-                fillColor,
-                drawContext.scissorStack.peek()));
-
-    }
-
-    public static void drawPolygon(int[][][] polygon, int fillColor) {
-        drawContext.guiRenderState.addGuiElement(new ColoredPolygonGuiElementRenderState(
-                drawContext.pose(),
-                polygon,
-                polygon[0][0][0],
-                polygon[0][0][1],
-                polygon[0][1][0],
-                polygon[0][1][1],
-                fillColor,
-                drawContext.scissorStack.peek()));
-        /*drawContext.state.addSimpleElement(new whywhywhywhywhy(
-                RenderPipelines.GUI,
-                TextureSetup.empty(),
-                drawContext.getMatrices(),
-                polygon[0][0][0],
-                polygon[0][0][1],
-                polygon[0][1][0],
-                polygon[0][1][1],
-                fillColor,
-                fillColor,
-                drawContext.scissorStack.peekLast()
-        ));*/
-    }
-
-    public static int[][] sortTriangleToDrawOrder(int[][] triangle) {
+    public static float[][] sortTriangleToDrawOrder(float[][] triangle) {
         //System.out.println(Arrays.deepToString(triangle));
         double[] center = getCircumcenter(triangle);
-        TreeMap<Double, int[]> points = new TreeMap<>();
+        TreeMap<Double, float[]> points = new TreeMap<>();
         for (int i = 0; i < 3; i++) {
             points.put(
                     Math.atan2(triangle[i][1] - center[1], triangle[i][0] - center[0]),
                     triangle[i]
             );
         }
-        int[][] pointsArray = points.values().toArray(new int[0][]);
+        float[][] pointsArray = points.values().toArray(new float[0][]);
         if (pointsArray.length != 3) return null;
-        int[][] sortedTriangle = new int[3][2];
+        float[][] sortedTriangle = new float[3][2];
         for (int i = 0; i < pointsArray.length; i++) {
             sortedTriangle[i][0] = pointsArray[i][0];
             sortedTriangle[i][1] = pointsArray[i][1];
@@ -179,13 +142,13 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
         return sortedTriangle;
     }
 
-    private static double[] getCircumcenter(int[][] triangle) {
-        int ax = triangle[0][0];
-        int ay = triangle[0][1];
-        int bx = triangle[1][0];
-        int by = triangle[1][1];
-        int cx = triangle[2][0];
-        int cy = triangle[2][1];
+    private static double[] getCircumcenter(float[][] triangle) {
+        float ax = triangle[0][0];
+        float ay = triangle[0][1];
+        float bx = triangle[1][0];
+        float by = triangle[1][1];
+        float cx = triangle[2][0];
+        float cy = triangle[2][1];
         double d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
         double ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
         double uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;

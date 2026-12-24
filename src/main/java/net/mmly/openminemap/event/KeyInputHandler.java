@@ -43,39 +43,13 @@ public class KeyInputHandler {
     //event handling for when the keys are pressed
     public static void registerKeyInputs() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if(openFullscreenOsmMapKey.consumeClick()) {
-                //what to do when key is pressed
-                //client.player.sendMessage(Text.literal("Key pressed!")); //send message in chat
-                Minecraft.getInstance().gui.setScreen(
-                        new MapScreen()
-                );
-
-            }
-
-            if(hudMapZoomInKey.consumeClick()) {
-                HudMap.zoomIn();
-            }
-
-            if(hudMapZoomOutKey.consumeClick()) {
-                HudMap.zoomOut();
-            }
-
-            if(hudMapToggleKey.consumeClick()) {
-                HudMap.toggleRendering();
-            }
-
-            if(copyCoordinatesKey.consumeClick()) {
-                copyPlayerCoordinates();
-            }
-
-            if(snapAngleKey.consumeClick()) {
-                if (HudMap.doSnapAngle) snapToAngle();
-            }
-
-            if (rasterScreenKey.consumeClick()) {
-                Minecraft.getInstance().gui.setScreen(new ViewSetRastersScreen(true));
-            }
-
+            if (openFullscreenOsmMapKey.consumeClick()) Minecraft.getInstance().gui.setScreen(new MapScreen());
+            if (hudMapZoomInKey.consumeClick()) HudMap.zoomIn();
+            if (hudMapZoomOutKey.consumeClick()) HudMap.zoomOut();
+            if (hudMapToggleKey.consumeClick()) HudMap.toggleRendering();
+            if (copyCoordinatesKey.consumeClick()) copyPlayerCoordinates();
+            if (snapAngleKey.consumeClick()) if (HudMap.doSnapAngle) snapToAngle();
+            if (rasterScreenKey.consumeClick()) Minecraft.getInstance().gui.setScreen(new ViewSetRastersScreen(true));
         });
     }
 

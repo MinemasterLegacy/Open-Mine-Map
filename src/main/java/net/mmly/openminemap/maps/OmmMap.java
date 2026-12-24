@@ -16,6 +16,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
+import net.mmly.openminemap.draw.PolygonsGuiElementRenderState;
 import net.mmly.openminemap.draw.UContext;
 import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.enums.OverlayVisibility;
@@ -29,6 +30,7 @@ import net.mmly.openminemap.raster.LayerType;
 import net.mmly.openminemap.search.SearchBoxLayer;
 import net.mmly.openminemap.search.SearchResult;
 import net.mmly.openminemap.util.*;
+import org.joml.Vector2f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -784,8 +786,8 @@ public class OmmMap extends AbstractWidget {
         return roundTowardsZero(mapY) + renderAreaY - textureOffset + (int) (((double) renderAreaHeight / 2) - mapCenterY);
     }
 
-    private int[][][] latLonTriangleArrayToWindowRelative(double[][][] triangle) {
-        int[][][] newTriangle = new int[triangle.length][3][2];
+    private float[][][] latLonTriangleArrayToWindowRelative(double[][][] triangle) {
+        float[][][] newTriangle = new float[triangle.length][3][2];
         for (int i = 0; i < triangle.length; i++) {
             for (int j = 0; j < 3; j++) {
                 newTriangle[i][j][0] = getWindowRelativeX(Math.round(UnitConvert.longToMapX(triangle[i][j][0], zoom, tileSize)), 0);
@@ -795,8 +797,8 @@ public class OmmMap extends AbstractWidget {
         return newTriangle;
     }
 
-    private int[][] latLonPointArrayToWindowRelative(double[][] points) {
-        int[][] newPoints = new int[points.length][2];
+    private float[][] latLonPointArrayToWindowRelative(double[][] points) {
+        float[][] newPoints = new float[points.length][2];
         for (int i = 0; i < points.length; i++) {
             newPoints[i][0] = getWindowRelativeX(Math.round(UnitConvert.longToMapX(points[i][0], zoom, tileSize)), 0);
             newPoints[i][1] = getWindowRelativeY(Math.round(UnitConvert.latToMapY(points[i][1], zoom, tileSize)), 0);
@@ -851,29 +853,6 @@ public class OmmMap extends AbstractWidget {
                 10,
                 14
         );
-    }
-
-    private void drawClaim(DrawableClaim drawableClaim, int fillColor, int outlineColor) {
-
-        if (drawableClaim.triangulationSucceeded()) {
-            int[][][] triangles = latLonTriangleArrayToWindowRelative(drawableClaim.triangles);
-
-            UContext.drawPolygon(triangles, fillColor);
-        }
-
-        int[][] winRelPoints = latLonPointArrayToWindowRelative(drawableClaim.vertices);
-
-        for (int i = 0; i < winRelPoints.length; i++) {
-            UContext.drawDiagonalLine(winRelPoints[i], winRelPoints[i + 1 >= winRelPoints.length ? 0 : i + 1], Math.clamp((int) Math.ceil((zoom - 9) / 3), 1, 3), outlineColor);
-        }
-
-        UContext.fillZone(winRelPoints[0][0], winRelPoints[0][1], 1, 1, outlineColor);
-        if (zoom > 12) for (int[] point : winRelPoints) {
-            UContext.square(point[0], point[1], 1, outlineColor);
-        }
-
-        //drawContext.fill(winRelPoints[0][0] - 2, winRelPoints[0][1] - 2, winRelPoints[0][0] + 2, winRelPoints[0][1] + 2, 0xFF000000);
-
     }
 
     private void drawTile(DrawableMapTile tile, TileUrl raster) {
@@ -999,17 +978,79 @@ public class OmmMap extends AbstractWidget {
         context.text(textRenderer, hoveredPlayerName, centerX - (textWidth/2), hoveredPlayerY + PLAYERSIZE + 5, 0xFFFFFFFF,false);
     }
 
+    private float[][][] getDotPolygonAt(float x, float y) {
+        return new float[][][] {
+                {
+                        {x-1, y-1},
+                        {x+1, y-1},
+                        {x-1, y+1}
+                }, {
+                        {x+1, y+1},
+                        {x+1, y-1},
+                        {x-1, y+1}
+                }
+        };
+    }
+
+    private float[][][] getLinePolygonOf(float x0, float y0, float x1, float y1) {
+        Vector2f line = new Vector2f(x1 - x0, y1 - y0);
+        line.normalize();
+        return new float[][][] {
+                {
+                        {x0 - line.y, y0 + line.x},
+                        {x1 - line.y, y1 + line.x},
+                        {x1 + line.y, y1 - line.x}
+                }, {
+                        {x0 - line.y, y0 + line.x},
+                        {x1 + line.y, y1 - line.x},
+                        {x0 + line.y, y0 - line.x}
+                }
+        };
+    }
+
     private void drawGeneratedOverlays(GuiGraphicsExtractor context) {
 
         //draw claims
         if (ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF) && zoomFadeAlpha != 0 && zoom > 6 && zoom < 20 && claims != null && renderClaimsToggle) {
+            PolygonsGuiElementRenderState state_finishedFill = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha / 2, 0x0037b24d));
+            PolygonsGuiElementRenderState state_finishedOutline = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha, 0x0037b24d));
+            PolygonsGuiElementRenderState state_unfinishedFill = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha / 2, 0x009e2f2f));
+            PolygonsGuiElementRenderState state_unfinishedOutline = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha, 0x009e2f2f));
+            PolygonsGuiElementRenderState state_fill;
+            PolygonsGuiElementRenderState state_outline;
+
             for (DrawableClaim claim : claims) {
-                if (claim == null || !claim.inBoundsOf(mapCenterX, mapCenterY, renderAreaWidth, renderAreaHeight, zoom, tileSize)) continue;
-                drawClaim(
-                        claim,
-                        ColorUtil.setAlpha(zoomFadeAlpha / 2, claim.finished ? 0x0037b24d : 0x009e2f2f),
-                        ColorUtil.setAlpha(zoomFadeAlpha, claim.finished ? 0x0037b24d : 0x009e2f2f));
+                if (claim == null) continue;
+                if (claim.triangles == null) continue;
+                if (!claim.inBoundsOf(mapCenterX, mapCenterY, renderAreaWidth, renderAreaHeight, zoom, tileSize)) continue;
+
+                if (claim.finished) {
+                    state_fill = state_finishedFill;
+                    state_outline = state_finishedOutline;
+                } else {
+                    state_fill = state_unfinishedFill;
+                    state_outline = state_unfinishedOutline;
+                }
+                float[][] winRelPoints = latLonPointArrayToWindowRelative(claim.vertices);
+
+                state_outline.addPolygon(getDotPolygonAt(winRelPoints[0][0], winRelPoints[0][1]));
+                if (zoomFadeAlpha == 0) continue;
+
+                state_fill.addPolygon(latLonTriangleArrayToWindowRelative(claim.triangles));
+                for (int i = 0; i < winRelPoints.length; i++) {
+                    float[] p0 = winRelPoints[i];
+                    float[] p1 = winRelPoints[i + 1 >= winRelPoints.length ? 0 : i + 1];
+                    state_outline.addPolygon(getLinePolygonOf(p0[0], p0[1], p1[0], p1[1]));
+                }
+                if (zoom > 12) for (float[] point : winRelPoints) {
+                    state_outline.addPolygon(getDotPolygonAt(point[0], point[1]));
+                }
             }
+
+            context.guiRenderState.addGuiElement(state_unfinishedFill);
+            context.guiRenderState.addGuiElement(state_finishedFill);
+            context.guiRenderState.addGuiElement(state_unfinishedOutline);
+            context.guiRenderState.addGuiElement(state_finishedOutline);
         }
 
         //draw waypoints

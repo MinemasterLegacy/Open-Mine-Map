@@ -6,7 +6,6 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,7 +17,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import net.mmly.openminemap.config.ConfigScreen;
 import net.mmly.openminemap.config.MapConfigScreen;
 import net.mmly.openminemap.draw.UContext;
@@ -659,8 +657,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     //used in the hud to render a 'fake' fsmap screen when chat is opened
-    public static void render(GuiGraphicsExtractor context, DeltaTracker renderTickCounter) {
-
+    public static void renderHud(GuiGraphicsExtractor context) {
         if (instance == null) return;
         if (!renderAltMap) return;
         if (Minecraft.getInstance().gui.screen() instanceof MapConfigScreen) return;

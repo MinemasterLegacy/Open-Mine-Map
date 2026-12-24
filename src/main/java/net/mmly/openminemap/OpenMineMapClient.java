@@ -5,9 +5,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.enums.ConfigOptions;
@@ -54,7 +56,7 @@ public class OpenMineMapClient implements ClientModInitializer { // client class
         //tileLoader.start();
 
         HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, HUD_MAP_LAYER, new HudMap());
-        //HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_MAP_LAYER_FS, MapScreen.getInstance()); //todo probably wont work, so make a singleton
+        HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_MAP_LAYER_FS, MapScreen::renderHud);
 
         //ClientLoginConnectionEvents.INIT.register(WaypointFile::setWaypointsOfThisWorld);
         WaypointFile.load();

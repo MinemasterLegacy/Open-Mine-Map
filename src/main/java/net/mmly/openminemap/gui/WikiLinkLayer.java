@@ -24,8 +24,8 @@ public class WikiLinkLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        //context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0xFFFFFFFF);
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+
     }
 
     @Override
@@ -41,6 +41,8 @@ public class WikiLinkLayer extends AbstractWidget {
                 true);
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
+
+
 
     @Override
     public void onClick(MouseButtonEvent click, boolean doubled) {

@@ -6,12 +6,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -425,9 +425,9 @@ public class OmmMap extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mX, int mY, float delta) {
-        mouseX = mX;
-        mouseY = mY;
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+        mouseX = context.mouseX();
+        mouseY = context.mouseY();
 
         mouseIsOutOfBounds =
                 mouseTileX < 0 ||
@@ -462,16 +462,16 @@ public class OmmMap extends AbstractWidget {
             }
         }
 
-        if (keyCode == InputConstants.KEY_UP || client.options.keyUp.matches(new KeyEvent(keyCode, 0, 0))) {
+        if (keyCode == InputConstants.KEY_UP || client.options.keyUp.matches(new KeyEvent(keyCode, 0, 0, false))) {
             mapCenterY -= change;
         }
-        if (keyCode == InputConstants.KEY_RIGHT || client.options.keyRight.matches(new KeyEvent(keyCode, 0, 0))) {
+        if (keyCode == InputConstants.KEY_RIGHT || client.options.keyRight.matches(new KeyEvent(keyCode, 0, 0, false))) {
             mapCenterX += change;
         }
-        if (keyCode == InputConstants.KEY_DOWN || client.options.keyDown.matches(new KeyEvent(keyCode, 0, 0))) {
+        if (keyCode == InputConstants.KEY_DOWN || client.options.keyDown.matches(new KeyEvent(keyCode, 0, 0, false))) {
             mapCenterY += change;
         }
-        if (keyCode == InputConstants.KEY_LEFT || client.options.keyLeft.matches(new KeyEvent(keyCode, 0, 0))) {
+        if (keyCode == InputConstants.KEY_LEFT || client.options.keyLeft.matches(new KeyEvent(keyCode, 0, 0, false))) {
             mapCenterX -= change;
         }
 
@@ -702,8 +702,8 @@ public class OmmMap extends AbstractWidget {
 
         //context.fill(relativeX, relativeY, relativeX + 8, relativeY + 8, 0xFF000000);
 
-        context.blit(RenderPipelines.GUI_TEXTURED, bufferedPlayer.texture, relativeX, relativeY, u, v, width, height, regionWidth, regionHeight, 64, 64);
-        context.blit(RenderPipelines.GUI_TEXTURED, bufferedPlayer.texture, relativeX, relativeY, u + 32, v, width, height, regionWidth, regionHeight, 64, 64);
+        context.blit(GuiPipeline.TEXTURED, bufferedPlayer.texture, relativeX, relativeY, u, v, width, height, regionWidth, regionHeight, 64, 64);
+        context.blit(GuiPipeline.TEXTURED, bufferedPlayer.texture, relativeX, relativeY, u + 32, v, width, height, regionWidth, regionHeight, 64, 64);
 
         if (tooltipPlayerNames && mouseX >= relativeX && mouseY >= relativeY && mouseX < relativeX + width && mouseY < relativeY + height) {
             hoveredPlayerX = relativeX;
@@ -969,7 +969,7 @@ public class OmmMap extends AbstractWidget {
 
     private void drawClientPlayerCentered(GuiGraphicsExtractor context) {
         context.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 PlayerAttributes.getIdentifier(),
                 renderAreaX + (renderAreaWidth / 2) - (PLAYERSIZE / 2),
                 renderAreaY + (renderAreaHeight / 2) - (PLAYERSIZE / 2),
@@ -979,7 +979,7 @@ public class OmmMap extends AbstractWidget {
                 64, 64
         );
         context.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 PlayerAttributes.getIdentifier(),
                 renderAreaX + (renderAreaWidth / 2) - (PLAYERSIZE / 2),
                 renderAreaY + (renderAreaHeight / 2) - (PLAYERSIZE / 2),
@@ -1029,7 +1029,7 @@ public class OmmMap extends AbstractWidget {
             }
 
             context.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     waypoint.identifier,
                     x,
                     y,

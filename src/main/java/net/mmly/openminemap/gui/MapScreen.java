@@ -4,6 +4,7 @@ import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -42,10 +43,11 @@ import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.function.BooleanSupplier;
 
-public class MapScreen extends Screen { //Screen object that represents the fullscreen map
+public class MapScreen extends Screen implements HudElement { //Screen object that represents the fullscreen map
     public MapScreen() {
         super(Component.nullToEmpty("OMM Fullscreen Map"));
         toggleAltScreenMap(false);
+        instance = this;
     }
 
     public static int windowScaledHeight;
@@ -224,8 +226,8 @@ public class MapScreen extends Screen { //Screen object that represents the full
     }
 
     public static void toggleSearchMenu(boolean toggle) {
-        pinnedWaypointsLayer.visible = !toggle;
-        searchBoxLayer.visible = toggle;
+        pinnedWaypointsLayer.setVisible(!toggle);
+        searchBoxLayer.setVisible(toggle);
         if (toggle) {
             RightClickMenu.disableMenu();
             MapScreen.getInstance().setFocused(searchBoxLayer);
@@ -239,7 +241,7 @@ public class MapScreen extends Screen { //Screen object that represents the full
     }
 
     public static boolean searchMenuEnabled() {
-        return searchBoxLayer.visible;
+        return searchBoxLayer.isVisible();
     }
     public void jumpToSearchBox() {
         setFocused(searchBoxLayer);
@@ -249,7 +251,7 @@ public class MapScreen extends Screen { //Screen object that represents the full
         for (SearchResultLayer layer : searchResultLayers) {
             if (layer.isOption(SearchResultType.SEARCH) || layer.isOption(SearchResultType.COORDINATES) || layer.isHistoric()) {
                 setFocused(layer);
-                layer.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                layer.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
                 return;
             }
         }
@@ -281,7 +283,6 @@ public class MapScreen extends Screen { //Screen object that represents the full
 
     @Override
     protected void init() { //called when screen is being initialized
-        instance = this;
         map.initFields();
         toggleAltScreenMap(false);
 
@@ -416,7 +417,7 @@ public class MapScreen extends Screen { //Screen object that represents the full
     }
 
     public boolean searchElementsFocused() {
-        return (getFocused() instanceof SearchBoxLayer || getFocused() instanceof SearchResultLayer || getFocused() instanceof SearchButtonLayer) && searchBoxLayer.visible;
+        return (getFocused() instanceof SearchBoxLayer || getFocused() instanceof SearchResultLayer || getFocused() instanceof SearchButtonLayer) && searchBoxLayer.isVisible();
     }
 
     public String getSearchBoxContents() {
@@ -562,9 +563,9 @@ public class MapScreen extends Screen { //Screen object that represents the full
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) { //called every frame
+    public void extractRenderState(GuiGraphicsExtractor context) { //called every frame
         UContext.setContext(context);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         if (chatToBeOpened) {
             if (minecraft.computeChatAbilities().canSendCommands()) { //copied from minecraftclient
@@ -611,7 +612,7 @@ public class MapScreen extends Screen { //Screen object that represents the full
         }
 
         if (altKeyPressed && ConfigOptions.__ALT_INFO_TOOLTIP.getAsBoolean()) {
-            context.setComponentTooltipForNextFrame(font, map.getAtTooltipList(), mouseX, mouseY);
+            context.setComponentTooltipForNextFrame(font, map.getAtTooltipList(), context.mouseX(), context.mouseY());
             context.requestCursor(CursorTypes.CROSSHAIR);
         }
 
@@ -673,7 +674,7 @@ public class MapScreen extends Screen { //Screen object that represents the full
 
         //context.fill(map.getRenderAreaX(), map.getRenderAreaY(), map.getRenderAreaX2(), map.getRenderAreaY2(), 0x22FF0000);
         UContext.setContext(context);
-        if (Minecraft.getInstance().gui.screen() instanceof ChatScreen) MapScreen.instance.extractBackground(context, 0, 0, 0);
+        if (Minecraft.getInstance().gui.screen() instanceof ChatScreen) MapScreen.instance.extractBackground(context);
 
         map.setRenderSize(
                 Minecraft.getInstance().getWindow().getGuiScaledWidth(),

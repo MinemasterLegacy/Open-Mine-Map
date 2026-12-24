@@ -27,7 +27,7 @@ public class RasterConfigWidget extends Button implements ConfigChoice {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float deltaTicks) {
+    protected void extractContents(GuiGraphicsExtractor context) {
         if (!anchor.drawNow) {return; }
         this.setX(anchor.getX());
         this.setY(anchor.getY());

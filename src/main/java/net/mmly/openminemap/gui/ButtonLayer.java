@@ -18,6 +18,7 @@ import net.mmly.openminemap.raster.CreateRasterScreen;
 import net.mmly.openminemap.raster.ViewSetRastersScreen;
 import net.mmly.openminemap.util.ConfigFile;
 import net.mmly.openminemap.waypoint.WaypointScreen;
+import org.jspecify.annotations.NonNull;
 
 import java.util.function.BooleanSupplier;
 
@@ -60,7 +61,7 @@ public class ButtonLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         //context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0x00000000); //0x00000000
         drawWidget(context);
         if (this.isHovered()) {

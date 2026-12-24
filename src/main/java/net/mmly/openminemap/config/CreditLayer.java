@@ -11,6 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.mmly.openminemap.gui.MapScreen;
+import org.jspecify.annotations.NonNull;
 
 public class CreditLayer extends AbstractWidget {
 
@@ -23,13 +24,13 @@ public class CreditLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         //context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0xFFFFFFFF);
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {}
 
     public void drawWidget(GuiGraphicsExtractor context, Font textRenderer) {
         context.text(textRenderer,

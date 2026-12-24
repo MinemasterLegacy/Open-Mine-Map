@@ -36,7 +36,7 @@ public class RepositionElement extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         updateDimensionsAndPosition();
         context.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0x00000000);
         if (isHovered()) context.requestCursor(CursorTypes.RESIZE_ALL);

@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.draw.UContext;
 import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.network.NetworkState;
+import org.jspecify.annotations.NonNull;
 
 public class NetworkStatusLayer extends AbstractWidget {
     public NetworkStatusLayer(int x, int y) {
@@ -17,7 +18,7 @@ public class NetworkStatusLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 

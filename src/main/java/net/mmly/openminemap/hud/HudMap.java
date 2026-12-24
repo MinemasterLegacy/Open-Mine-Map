@@ -1,11 +1,12 @@
 package net.mmly.openminemap.hud;
 
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
@@ -27,7 +28,7 @@ import net.mmly.openminemap.util.WaypointFile;
 
 import java.util.Locale;
 
-public class HudMap {
+public class HudMap implements HudElement {
 
     public static final int MIN_SIZE = 20;
     public static boolean initialized = false;
@@ -53,6 +54,15 @@ public class HudMap {
     public static Identifier playerIdentifier;
     public static boolean showBorder = true;
     public static boolean showCompass = true;
+    private static HudMap instance;
+
+    public HudMap() {
+        instance = this;
+    }
+
+    public static HudMap getInstance() {
+        return instance;
+    }
 
     public static void clampZoom() {
         //used to decrease zoom level (if needed) when artificial zoom is disabled
@@ -141,9 +151,9 @@ public class HudMap {
         drawCompassBackground(context);
         Player player = Minecraft.getInstance().player;
         //draw the compass
-        context.blit(RenderPipelines.GUI_TEXTURED, compassIdentifier, hudCompassX, hudCompassY, (float) (Direction.getGeoAzimuth(player) - ((double) hudCompassWidth / 2)), 0, hudCompassWidth, 16, 360, 16);
+        context.blit(GuiPipeline.TEXTURED, compassIdentifier, hudCompassX, hudCompassY, (float) (Direction.getGeoAzimuth(player) - ((double) hudCompassWidth / 2)), 0, hudCompassWidth, 16, 360, 16);
         //draw the snap angle indicator
-        if (doSnapAngle) context.blit(RenderPipelines.GUI_TEXTURED, snapAngleIdentifier, hudCompassX, hudCompassY, (float) (Direction.getGeoAzimuth(player) - Direction.getGeoAzimuth(player.getX(), player.getZ(), -snapAngle) - ((double) hudCompassWidth / 2)) , 0, hudCompassWidth, 16, hudCompassWidth, 16, 90, 16);
+        if (doSnapAngle) context.blit(GuiPipeline.TEXTURED, snapAngleIdentifier, hudCompassX, hudCompassY, (float) (Direction.getGeoAzimuth(player) - Direction.getGeoAzimuth(player.getX(), player.getZ(), -snapAngle) - ((double) hudCompassWidth / 2)) , 0, hudCompassWidth, 16, hudCompassWidth, 16, 90, 16);
         //context.drawTexture(compassIdentifier, hudCompassX, hudCompassY, hudCompassWidth, 16, 0, 0, hudCompassWidth, 16, 360, 16);
         //draw the compass direction needle line thing (i dont have a good name for it)
         context.fill(hudCompassX + hudCompassCenter, hudCompassY, hudCompassX + hudCompassCenter + 1, hudCompassY + 16, 0xFFaa9d94);
@@ -156,7 +166,8 @@ public class HudMap {
         }
     }
 
-    public static void render(GuiGraphicsExtractor context, DeltaTracker renderTickCounter) {
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor context) {
 
         //method is called every frame, so a couple of things are included here that need to run every frame
         while (!OpenMineMapClient.debugMessages.isEmpty()) {
@@ -233,8 +244,6 @@ public class HudMap {
             UContext.fillZone(x + 1, y2 - 2, 1, 1, mid); //bottom-left outer
 
         }
-
     }
-
 }
 

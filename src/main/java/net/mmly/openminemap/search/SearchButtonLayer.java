@@ -6,13 +6,13 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.draw.UContext;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.util.ColorUtil;
+import org.jspecify.annotations.NonNull;
 
 public class SearchButtonLayer extends AbstractWidget {
     public SearchButtonLayer(int x, int y) {
@@ -52,7 +52,7 @@ public class SearchButtonLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (this.isHovered()) {
             context.requestCursor(CursorTypes.POINTING_HAND);
         }

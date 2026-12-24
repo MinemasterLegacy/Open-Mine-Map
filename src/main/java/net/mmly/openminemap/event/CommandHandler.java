@@ -8,11 +8,11 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.command.v2.ArgumentTypeRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.commands.synchronization.SingletonArgumentInfo;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -33,43 +33,48 @@ import net.mmly.openminemap.util.Waypoint;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
-public class CommandHander {
+public class CommandHandler {
 
     public static final ChatFormatting FEEDBACK_COLOR = ChatFormatting.BLUE;
     public static final ChatFormatting ERROR_COLOR = ChatFormatting.RED;
     public static boolean forceNoIntercept = false;
 
     public static void register() { //this chaining is f***ing horrible
-        ArgumentTypeRegistry.registerArgumentType(Identifier.fromNamespaceAndPath("openminemap", "coordinateargument"), CoordinateArgumentType.class, SingletonArgumentInfo.contextFree(CoordinateArgumentType::coordinateArgumentType));
+        Registry.register(
+                BuiltInRegistries.COMMAND_ARGUMENT_TYPE,
+                Identifier.fromNamespaceAndPath("openminemap", "coordinateargument"),
+                CoordinateArgument.TYPE
+                //SingletonArgumentInfo.contextFree(CoordinateArgument::coordinateArgumentType)
+        );
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
             dispatcher.register(ClientCommands.literal("omm")
 
                     .then(ClientCommands.literal("tpllwtp")
-                            .then(ClientCommands.argument("latitude longitude [altitude]", CoordinateArgumentType.coordinateArgumentType())
-                            .executes(CommandHander::tpllwtp)))
+                            .then(ClientCommands.argument("latitude longitude [altitude]", CoordinateArgument.coordinateArgumentType())
+                            .executes(CommandHandler::tpllwtp)))
 
                     .then(ClientCommands.literal("tpwtpll")
-                            .then(ClientCommands.argument("x y z", CoordinateArgumentType.coordinateArgumentType())
-                            .executes(CommandHander::tpwtpll)))
+                            .then(ClientCommands.argument("x y z", CoordinateArgument.coordinateArgumentType())
+                            .executes(CommandHandler::tpwtpll)))
 
                     .then(ClientCommands.literal("tpllto")
-                            .then(ClientCommands.argument("player name", CoordinateArgumentType.coordinateArgumentType())
+                            .then(ClientCommands.argument("player name", CoordinateArgument.coordinateArgumentType())
                             .suggests(new TplltoSuggestionProvider())
-                            .executes(CommandHander::tpllto)))
+                            .executes(CommandHandler::tpllto)))
 
                     .then(ClientCommands.literal("warp")
-                            .then(ClientCommands.argument("warp", CoordinateArgumentType.coordinateArgumentType())
+                            .then(ClientCommands.argument("warp", CoordinateArgument.coordinateArgumentType())
                             .suggests(new WarpSuggestionProvider())
-                            .executes(CommandHander::warp)))
+                            .executes(CommandHandler::warp)))
 
                     .then(ClientCommands.literal("distortion")
-                            .executes(CommandHander::distortionAtPlayer)
-                                .then(ClientCommands.argument("[latitude longitude]", CoordinateArgumentType.coordinateArgumentType())
-                                .executes(CommandHander::distortionAtLocation)))
+                            .executes(CommandHandler::distortionAtPlayer)
+                                .then(ClientCommands.argument("[latitude longitude]", CoordinateArgument.coordinateArgumentType())
+                                .executes(CommandHandler::distortionAtLocation)))
 
                     .then(ClientCommands.literal("reloadclaims")
-                            .executes(CommandHander::reloadclaims))
+                            .executes(CommandHandler::reloadclaims))
         );});
         //registerCommands();
     }

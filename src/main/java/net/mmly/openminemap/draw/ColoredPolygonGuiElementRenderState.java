@@ -2,22 +2,22 @@ package net.mmly.openminemap.draw;
 
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3x2f;
+import org.jspecify.annotations.NonNull;
 
 import static net.mmly.openminemap.draw.UContext.sortTriangleToDrawOrder;
 
-public record ColoredPolygonGuiElementRenderState(RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2f pose, int[][][] polygon, int x0, int y0, int x1, int y1, int color, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
+public record ColoredPolygonGuiElementRenderState(GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2f pose, int[][][] polygon, int x0, int y0, int x1, int y1, int color, @Nullable ScreenRectangle scissorArea, @Nullable ScreenRectangle bounds) implements GuiElementRenderState {
     public ColoredPolygonGuiElementRenderState(Matrix3x2f pose, int[][][] polygon, int x0, int y0, int x1, int y1, int color, @Nullable ScreenRectangle scissorArea) {
-        this(RenderPipelines.GUI, TextureSetup.noTexture(), pose, polygon, x0, y0, x1, y1, color, scissorArea, createBounds(pose, scissorArea));
+        this(GuiPipeline.TEXTURED, TextureSetup.noTexture(), pose, polygon, x0, y0, x1, y1, color, scissorArea, createBounds(pose, scissorArea));
     }
 
-    public void buildVertices(VertexConsumer vertices) {
+    public void buildVertices(@NonNull VertexConsumer vertices) {
         boolean writtenVertices = false;
         for (int[][] triangle : polygon()) {
             triangle = sortTriangleToDrawOrder(triangle);

@@ -5,7 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -22,11 +22,11 @@ public class WaypointIconSelectButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         if (isHovered()) {
-            context.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+"selected.png"), getX(), getY(), 0, 0, width, height, 7, 11);
+            context.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+"selected.png"), getX(), getY(), 0, 0, width, height, 7, 11);
         } else {
-            context.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+".png"), getX(), getY(), 0, 0, width, height, 7, 11);
+            context.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+".png"), getX(), getY(), 0, 0, width, height, 7, 11);
         }
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }

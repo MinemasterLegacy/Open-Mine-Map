@@ -27,7 +27,7 @@ public class CategoryLabelWidget extends StringWidget implements ConfigChoice {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
         if (!anchor.drawNow) return;
         setY(anchor.getY());
         setX(anchor.getX());

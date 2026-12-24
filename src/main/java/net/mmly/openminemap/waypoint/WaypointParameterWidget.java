@@ -28,8 +28,8 @@ public class WaypointParameterWidget extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+        super.extractWidgetRenderState(context);
 
         if (!valueIsValid()) {
             UContext.drawBorder(getX(), getY(), width, height, 0xFFFF5555);

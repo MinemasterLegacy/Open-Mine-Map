@@ -41,8 +41,8 @@ public class WaypointList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+        super.extractWidgetRenderState(context);
         savedScrollAmount = scrollAmount();
     }
 

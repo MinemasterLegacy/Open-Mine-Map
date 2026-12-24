@@ -63,9 +63,9 @@ public class AnchorWidget extends ObjectSelectionList.Entry<AnchorWidget> {
     }
 
     @Override
-    public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float deltaTicks) {
+    public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
         drawNow = true;
-        widget.extractRenderState(context, mouseX, mouseY, deltaTicks);
+        widget.extractRenderState(graphics);
         drawNow = false;
         //context.fill(getX(), getY(), getX() + getWidth(), getX() + getHeight(), 0x80FF0000);
     }

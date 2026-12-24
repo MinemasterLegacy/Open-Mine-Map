@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.enums.ConfigOptions;
-import net.mmly.openminemap.event.CommandHander;
+import net.mmly.openminemap.event.CommandHandler;
 import net.mmly.openminemap.event.KeyInputHandler;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.hud.HudMap;
@@ -42,7 +42,7 @@ public class OpenMineMapClient implements ClientModInitializer { // client class
         //OpenMineMapDataFixer.fix();
 
         KeyInputHandler.register(); //register all new keybinds
-        CommandHander.register(); //register commands
+        CommandHandler.register(); //register commands
 
         TileManager.createOpenminemapDir();
         ConfigFile.establishConfigFile();
@@ -53,8 +53,8 @@ public class OpenMineMapClient implements ClientModInitializer { // client class
         //TileLoader tileLoader = new TileLoader();
         //tileLoader.start();
 
-        HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, HUD_MAP_LAYER, HudMap::render);
-        HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_MAP_LAYER_FS, MapScreen::render);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, HUD_MAP_LAYER, new HudMap());
+        //HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, HUD_MAP_LAYER_FS, MapScreen.getInstance()); //todo probably wont work, so make a singleton
 
         //ClientLoginConnectionEvents.INIT.register(WaypointFile::setWaypointsOfThisWorld);
         WaypointFile.load();

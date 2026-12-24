@@ -9,8 +9,11 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.OpenMineMapClient;
@@ -159,8 +162,8 @@ public class WaypointScreen extends Screen {
         } else {
             angleWidget.setValue(Double.toString(waypoint.angle));
         }
-        createWaypointButton.visible = false;
-        saveWaypointButton.visible = true;
+        createWaypointButton.setVisible(false);
+        saveWaypointButton.setVisible(true);
     }
 
     public void exitEditMode() {
@@ -173,8 +176,8 @@ public class WaypointScreen extends Screen {
         latitudeWidget.setValue("");
         longitudeWidget.setValue("");
         angleWidget.setValue("");
-        saveWaypointButton.visible = false;
-        createWaypointButton.visible = true;
+        saveWaypointButton.setVisible(false);
+        createWaypointButton.setVisible(true);
     }
 
     @Override
@@ -254,7 +257,7 @@ public class WaypointScreen extends Screen {
         editingWaypoint = null;
         editingWaypointName = "";
         inEditMode = false;
-        saveWaypointButton.visible = false;
+        saveWaypointButton.setVisible(false);
 
         if (initInEditMode) {
             enableEditMode(initEditWaypoint);
@@ -428,12 +431,12 @@ public class WaypointScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
 
         deleteWaypointButton.active = inEditMode;
         deleteWaypointButton.setTooltip(inEditMode ? Tooltip.create(Component.translatable("omm.waypoints.delete-tooltip")) : null);
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         UContext.setContext(context);
 
         while (pathInt > -1) {
@@ -504,16 +507,17 @@ public class WaypointScreen extends Screen {
             NativeImage nImage = NativeImage.read(is);
 
             Identifier wayIdent = Identifier.fromNamespaceAndPath("openminemap", "waypoint-s-shaded-"+pathInt);
-            Minecraft.getInstance().getTextureManager().register(wayIdent, new DynamicTexture(new nameSupplier(), nImage));
+            TextureResources resources = TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), wayIdent);
+            Minecraft.getInstance().getTextureManager().registerProvider(wayIdent, new ExternalTextureProvider(resources));
             pathInt++;
-            context.blit(RenderPipelines.GUI_TEXTURED, wayIdent, x, y, 0, 0, width, height, width, height);
+            context.blit(GuiPipeline.TEXTURED, wayIdent, x, y, 0, 0, width, height, width, height);
 
             is.close();
             nImage.close();
             os.close();
 
         } catch (IOException | IllegalArgumentException e) {
-            context.blit(RenderPipelines.GUI_TEXTURED, identifier, x, y, 0, 0, width, height, width, height);
+            context.blit(GuiPipeline.TEXTURED, identifier, x, y, 0, 0, width, height, width, height);
         }
     }
 
@@ -552,7 +556,7 @@ public class WaypointScreen extends Screen {
     public void onClose() {
         //super.close();
         Minecraft.getInstance().gui.setScreen(
-                new MapScreen()
+                MapScreen.getInstance()
         );
         MapScreen.updateAltScreenMap(this);
         WaypointFile.save();

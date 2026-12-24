@@ -86,14 +86,14 @@ public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigCho
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
 
         if (iconPositions == null) calculateIconPositions();
-        calculateHighlightedIcon(mouseX, mouseY);
+        calculateHighlightedIcon(context.mouseX(), context.mouseY());
 
         UContext.setContext(context);
         context.fill(getX(), getY(), getRight(), getBottom(), 0xFF000000);
@@ -114,7 +114,7 @@ public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigCho
         context.disableScissor();
 
         if (highlightedIcon > -1) {
-            context.setTooltipForNextFrame(Minecraft.getInstance().font, options.get(highlightedIcon).tooltipText, mouseX, mouseY);
+            context.setTooltipForNextFrame(Minecraft.getInstance().font, options.get(highlightedIcon).tooltipText, context.mouseX(), context.mouseY());
             context.requestCursor(CursorTypes.POINTING_HAND);
         }
     }

@@ -4,11 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.draw.UContext;
 import net.mmly.openminemap.maps.OmmMap;
@@ -86,7 +86,7 @@ public class PinnedWaypointsLayer extends AbstractWidget {
 
         clampScroll();
         for (int i = 0; i < Math.min(pinnedWaypoints.length, visibleWaypointCount); i++) {
-            context.blit(RenderPipelines.GUI_TEXTURED, pinnedWaypoints[i+scrollOffset].identifier, getX() + margin, getY() + (i * waypointHitboxSize) + margin, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
+            context.blit(GuiPipeline.TEXTURED, pinnedWaypoints[i+scrollOffset].identifier, getX() + margin, getY() + (i * waypointHitboxSize) + margin, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
         }
 
         if (visibleWaypointCount < pinnedWaypoints.length) {
@@ -95,7 +95,7 @@ public class PinnedWaypointsLayer extends AbstractWidget {
         }
         /*
         for (Waypoint waypoint : pinnedWaypoints) {
-            context.drawTexture(RenderPipelines.GUI_TEXTURED, waypoint.identifier, getX() + margin, getY() + margin + y, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
+            context.drawTexture(GuiPipeline.TEXTURED, waypoint.identifier, getX() + margin, getY() + margin + y, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
             y += waypointHitboxSize;
         }
 
@@ -157,9 +157,9 @@ public class PinnedWaypointsLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        this.mouseX = mouseX;
-        this.mouseY = mouseY;
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+        this.mouseX = context.mouseX();
+        this.mouseY = context.mouseY();
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 

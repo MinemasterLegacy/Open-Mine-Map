@@ -15,6 +15,7 @@ import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.hud.HudMap;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 public class MapConfigScreen extends Screen {
 
@@ -59,7 +60,7 @@ public class MapConfigScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {}
+    public void extractBackground(GuiGraphicsExtractor graphics) {}
 
     public static void saveChanges() {
         ConfigFile.writeParameter(ConfigOptions.HUD_MAP_X, Integer.toString(HudMap.map.getRenderAreaX()));
@@ -135,13 +136,13 @@ public class MapConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        HudMap.render(context, null);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor context) {
+        HudMap.getInstance().extractRenderState(context);
         saveButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10));
         exitButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10 + 24));
         resetConfigButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10 - 24));
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
         updateScreenDims();
         //Blue rectangle overlay
         //context.fill(HudMap.hudMapX, HudMap.hudMapY, HudMap.hudMapX2, HudMap.hudMapY2, 0xFFCEE1E4);

@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Util;
-import net.mmly.openminemap.event.CommandHander;
+import net.mmly.openminemap.event.CommandHandler;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.RequestManager;
 import net.mmly.openminemap.maps.OmmMap;
@@ -118,12 +118,12 @@ public class DrawableClaim {
                                 Component.translatable("omm.claims.wait-end").getString()
                 );
                 if (notifyMapScreen) MapScreen.addNotification(new Notification(waitNotifyText));
-                if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(waitNotifyText.withStyle(CommandHander.ERROR_COLOR));
+                if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(waitNotifyText.withStyle(CommandHandler.ERROR_COLOR));
                 return;
             }
         }
         if (notifyMapScreen) MapScreen.addNotification(new Notification(Component.translatable("omm.claims.reloading")));
-        if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.claims.reloading").withStyle(CommandHander.FEEDBACK_COLOR));
+        if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.claims.reloading").withStyle(CommandHandler.FEEDBACK_COLOR));
         new Loader().start();
         if (considerTimeLimit) lastReloaded = Util.getMillis();
     }

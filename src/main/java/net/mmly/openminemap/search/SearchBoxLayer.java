@@ -135,6 +135,9 @@ public class SearchBoxLayer extends EditBox {
     }
 
      */
+    private boolean isHoveredOrFocused() {
+        return isHovered || isFocused();
+    }
 
     public void drawWidget(GuiGraphicsExtractor context) {
         if (isFocused()) MapScreen.map.setFocusedResult(-1);
@@ -161,7 +164,7 @@ public class SearchBoxLayer extends EditBox {
         if (searching) setHint(Component.translatable("omm.notification.searching"));
         else setHint(Component.translatable("omm.search.anything"));
 
-        this.extractRenderState(context, 0, 0, 0);
+        this.extractRenderState(context);
 
         if (this.getValue().isEmpty() && this.isVisible() && !this.isHoveredOrFocused()) UContext.drawJustifiedText(
                 Component.translatable("omm.search.anything"),

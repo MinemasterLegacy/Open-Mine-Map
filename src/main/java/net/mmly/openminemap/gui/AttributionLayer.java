@@ -67,10 +67,10 @@ public class AttributionLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0x00000000);
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
-        calculateSelection(mouseX, mouseY);
+        calculateSelection(context.mouseX(), context.mouseY());
     }
 
     public void updatePositionAndDimensions(int coordinateWidth, int screenWidth, int screenHeight) {

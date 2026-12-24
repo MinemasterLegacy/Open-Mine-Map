@@ -2,7 +2,10 @@ package net.mmly.openminemap.map;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.enums.ConfigOptions;
@@ -123,7 +126,8 @@ public class TileManager {
                 //register new dynamic texture and store it again to be referenced later
                 rasterTiles.get(tile.raster).remove(tile.identifierString);
                 Identifier identifier = Identifier.fromNamespaceAndPath("openminemap-tile", tile.identifierString);
-                client.getTextureManager().register(identifier, new DynamicTexture(new nameSupplier(), nImage));
+                TextureResources resources = TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), identifier);
+                Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(resources));
                 rasterTiles.get(tile.raster).put(tile.identifierString, identifier);
                 //System.out.println("New Dynamic tile");
 

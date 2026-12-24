@@ -2,7 +2,7 @@ package net.mmly.openminemap.mixin;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.mmly.openminemap.enums.ConfigOptions;
-import net.mmly.openminemap.event.CommandHander;
+import net.mmly.openminemap.event.CommandHandler;
 import net.mmly.openminemap.gui.RightClickMenu;
 import net.mmly.openminemap.projection.CoordinateValueError;
 import net.mmly.openminemap.projection.Projection;
@@ -40,7 +40,7 @@ public class TeleportMixin {
     private static String injected(String command) {
         if (!ConfigOptions.TELEPORT_INTERCEPT.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF)) return command;
         if (!RightClickMenu.useTpll()) return command;
-        if (CommandHander.forceNoIntercept) return command;
+        if (CommandHandler.forceNoIntercept) return command;
 
         String prefix = null;
         for (String s : prefixes) {

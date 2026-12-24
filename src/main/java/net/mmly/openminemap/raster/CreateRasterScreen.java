@@ -20,6 +20,7 @@ import net.mmly.openminemap.util.RasterApiKeysFile;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
 import net.mmly.openminemap.util.TileUrlFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -121,13 +122,13 @@ public class CreateRasterScreen extends Screen {
 
         addAttributionButton.setPosition(fieldWidgets.get(3).getRight() + 5, fieldWidgets.get(3).getY());
 
-        removeAttributionButton.visible = false;
+        removeAttributionButton.setVisible(false);
         if (getFocused() instanceof EditBox) {
             EditBox candidate = (EditBox) getFocused();
             int numField = fieldWidgets.indexOf(candidate);
             if (hasKeyField && numField == fieldWidgets.size()) return;
             if (numField < 4) return;
-            removeAttributionButton.visible = true;
+            removeAttributionButton.setVisible(true);
             removeAttributionButton.setPosition(candidate.getX() - 25, candidate.getY());
         }
     }
@@ -141,7 +142,7 @@ public class CreateRasterScreen extends Screen {
         if (!baseFieldsEditable) return;
         for (int i = 4; i < fieldWidgets.size() - (hasKeyField ? 1 : 0); i++) {
             if (fieldWidgets.get(i).getY() == removeAttributionButton.getY()) {
-                fieldWidgets.get(i).visible = false;
+                fieldWidgets.get(i).setVisible(false);
                 fieldWidgets.get(i).active = false;
                 fieldWidgets.remove(i);
                 return;
@@ -266,7 +267,7 @@ public class CreateRasterScreen extends Screen {
             removeAttributionButton = new ButtonLayer(ButtonFunction.REMOVERASTER);
             addRenderableWidget(addAttributionButton);
             addRenderableWidget(removeAttributionButton);
-            removeAttributionButton.visible = false;
+            removeAttributionButton.setVisible(false);
         }
 
         updateWidgetPositions();
@@ -274,8 +275,8 @@ public class CreateRasterScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(context, mouseX, mouseY, delta);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor context) {
+        super.extractRenderState(context);
         UContext.setContext(context);
         updateWidgetPositions();
 

@@ -11,7 +11,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.OpenMineMapClient;
@@ -77,7 +77,7 @@ public class WaypointEntryWidget extends AbstractWidget {
         }
     }
 
-    private void setVisible(boolean visible) {
+    public void setVisible(boolean visible) {
         if (WaypointFile.setWaypointVisibility(waypoint.name, visible)) {
             this.visibleWaypoint = visible;
         } else {
@@ -100,12 +100,12 @@ public class WaypointEntryWidget extends AbstractWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
 
         if (!anchor.drawNow) return;
 
-        mx = mouseX;
-        my = mouseY;
+        mx = context.mouseX();
+        my = context.mouseY();
 
         setX(anchor.getX());
         setY(anchor.getY());
@@ -113,16 +113,16 @@ public class WaypointEntryWidget extends AbstractWidget {
 
         int borderColor = WaypointScreen.instance.editingWaypointName.equals(waypoint.name) ? editingColor : (isFocused() ? selectedColor : (isHovered() ? hoverColor : idleColor));
 
-        context.blit(RenderPipelines.GUI_TEXTURED, waypoint.identifier, getX() + 3, getY() + 3, 0, 0, 14, 14, 14, 14);
+        context.blit(GuiPipeline.TEXTURED, waypoint.identifier, getX() + 3, getY() + 3, 0, 0, 14, 14, 14, 14);
 
         int xMod = 0;
         selection = Selection.NONE;
-        if (mouseX < getRight() - 51) {
+        if (mx < getRight() - 51) {
             setTooltip(Tooltip.create(Component.nullToEmpty(waypoint.name)));
             setTooltipDelay(Duration.ofMillis(1000));
         }
         for (Identifier i : new Identifier[]{editId, visibleWaypoint ? viewOnId : viewOffId, pinnedWaypoint ? pinOnId : pinOffId}) {
-            context.blit(RenderPipelines.GUI_TEXTURED, i, getX() + width - 17 - (xMod * 16), getY() + 3, 0, 0, 14, 14, 14, 14);
+            context.blit(GuiPipeline.TEXTURED, i, getX() + width - 17 - (xMod * 16), getY() + 3, 0, 0, 14, 14, 14, 14);
             if (mouseIsInArea(getX() + width - 17 - (xMod * 16), getY() + 3, 14, 14)) {
                 setTooltip(Tooltip.create(tooltipMessages[xMod]));
                 setTooltipDelay(Duration.ZERO);

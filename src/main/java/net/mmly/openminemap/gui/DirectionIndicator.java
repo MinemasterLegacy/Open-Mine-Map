@@ -1,9 +1,9 @@
 package net.mmly.openminemap.gui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.maps.OmmMap;
@@ -29,7 +29,7 @@ public class DirectionIndicator extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
 
     }
 
@@ -56,7 +56,7 @@ public class DirectionIndicator extends AbstractWidget {
         matrices.pushMatrix();
         matrices.rotateAbout((float) Math.toRadians(rotation), x1 + width / 2, y1 + height / 2);
 
-        context.blit(RenderPipelines.GUI_TEXTURED,  indicatorOnly ? playerOnlyTextureId : textureId, x1, y1, u1, v1, size, size, size, size);
+        context.blit(GuiPipeline.TEXTURED,  indicatorOnly ? playerOnlyTextureId : textureId, x1, y1, u1, v1, size, size, size, size);
 
         matrices.popMatrix();
     }

@@ -5,12 +5,12 @@ import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -18,6 +18,7 @@ import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.draw.UContext;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.RequestManager;
+import org.jspecify.annotations.NonNull;
 
 import java.time.Duration;
 
@@ -33,7 +34,7 @@ public class SearchResultLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 
@@ -83,7 +84,7 @@ public class SearchResultLayer extends AbstractWidget {
         setTooltip(Tooltip.create(tooltip));
 
         if (myResult.resultType != SearchResultType.LOCATION) context.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 Identifier.fromNamespaceAndPath("openminemap", "search/" + myResult.resultType.toString().toLowerCase() + ".png"),
                 getX() + getWidth() - 17,
                 getY() + 3,
@@ -95,7 +96,7 @@ public class SearchResultLayer extends AbstractWidget {
                 14
         );
         if (myResult.historic) context.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 Identifier.fromNamespaceAndPath("openminemap", "search/history.png"),
                 getX() + getWidth() - 32,
                 getY() + 3,
@@ -107,7 +108,7 @@ public class SearchResultLayer extends AbstractWidget {
                 14
         );
         else if (myResult.resultType.isSearchType()) context.blit(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 Identifier.fromNamespaceAndPath("openminemap", "search/photon.png"),
                 getX() + getWidth() - 34,
                 getY() + 3,

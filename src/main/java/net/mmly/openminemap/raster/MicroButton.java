@@ -14,6 +14,7 @@ import net.mmly.openminemap.enums.ButtonState;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.util.ColorUtil;
 import net.mmly.openminemap.util.RasterProvider;
+import org.jspecify.annotations.NonNull;
 
 public class MicroButton extends AbstractWidget {
 
@@ -46,7 +47,7 @@ public class MicroButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (this.isHovered()) {
             context.requestCursor(disabaled ? CursorTypes.POINTING_HAND : CursorTypes.NOT_ALLOWED);
         }

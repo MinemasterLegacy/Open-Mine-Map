@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 public class ChoiceNumberWidget extends EditBox implements ConfigChoice{
 
@@ -43,12 +44,12 @@ public class ChoiceNumberWidget extends EditBox implements ConfigChoice{
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
+        super.extractWidgetRenderState(context);
         if (getValue().isEmpty() && !isFocused()) {
             context.text(textRenderer, placeholder, getX() + 4, getY() + 6, 0xFF404040);
         }

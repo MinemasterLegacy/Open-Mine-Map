@@ -5,7 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.layouts.LayoutElement;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -119,7 +119,7 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
     }
 
     public static void drawTexture(Identifier identifier, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
-        drawContext.blit(RenderPipelines.GUI_TEXTURED, identifier, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, textureAlphaColor);
+        drawContext.blit(GuiPipeline.TEXTURED, identifier, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, textureAlphaColor);
     }
 
     public static void drawTriangle(int[][] triangle, int fillColor) {
@@ -243,7 +243,7 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
 
     public static void drawButton(int x, int y, int width, int height, boolean disabled, boolean highlighted) {
         drawContext.blitSprite(
-                RenderPipelines.GUI_TEXTURED,
+                GuiPipeline.TEXTURED,
                 disabled ?
                     Identifier.withDefaultNamespace("widget/button_disabled") :
                     (highlighted ?

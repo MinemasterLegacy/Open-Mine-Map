@@ -5,8 +5,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.gui.AnchorWidget;
+import org.jspecify.annotations.NonNull;
 
 public class RasterList extends AbstractSelectionList<AnchorWidget> {
 
@@ -20,13 +20,13 @@ public class RasterList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
+        super.extractWidgetRenderState(context);
     }
 
     @Override

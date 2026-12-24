@@ -5,7 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.draw.UContext;
@@ -59,7 +62,8 @@ public abstract class RasterScreen extends Screen {
                 NativeImage nImage = NativeImage.read(tile.image);
                 //register new dynamic texture and store it again to be referenced later
                 Identifier identifier = Identifier.fromNamespaceAndPath("openminemap-tile", tile.raster.identifierString);
-                Minecraft.getInstance().getTextureManager().register(identifier, new DynamicTexture(new nameSupplier(), nImage));
+                TextureResources resources = TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), identifier);
+                Minecraft.getInstance().getTextureManager().registerProvider(identifier, new ExternalTextureProvider(resources));
                 backgroundTiles.put(tile.raster.identifierString, identifier);
                 //System.out.println("New Dynamic tile");
 
@@ -81,7 +85,7 @@ public abstract class RasterScreen extends Screen {
             NativeImage nImage = NativeImage.read(tile.image);
             Identifier identifier = Identifier.fromNamespaceAndPath("openminemap-btile", tile.raster.identifierString);
             //Identifier identifier = Identifier.of("openminemap-btile", "testimage.png");
-            Minecraft.getInstance().getTextureManager().register(identifier, new DynamicTexture(new nameSupplier(), nImage));
+            TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), identifier);
             backgroundTiles.put(url.identifierString, identifier);
 
             tile.image.close();
@@ -149,12 +153,12 @@ public abstract class RasterScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor context) {
         UContext.setContext(context);
         updateWidgetPositions();
         registerQueue();
 
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
     }
 

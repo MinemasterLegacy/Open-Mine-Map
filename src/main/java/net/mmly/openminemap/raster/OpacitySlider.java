@@ -58,9 +58,9 @@ public class OpacitySlider extends AbstractSliderButton {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
-        if (mouseDown) super.onDrag(null, mouseX - recordedMouseX, 0);
+    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+        super.extractWidgetRenderState(context);
+        if (mouseDown) super.onDrag(null, context.mouseX() - recordedMouseX, 0);
         //if (mouseDown) super.onDrag(mouseX, mouseY, mouseX - recordedMouseX, 0);
     }
 }

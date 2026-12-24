@@ -186,10 +186,10 @@ public class RasterLayerWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         if (!anchor.drawNow) return;
 
-        updatePositions(mouseX);
+        updatePositions(context.mouseX());
 
         drawBackground(getBackgroundTexture());
 
@@ -221,11 +221,11 @@ public class RasterLayerWidget extends AbstractWidget {
 
         if (opacitySlider != null) if (opacitySlider.dragging()) UContext.setTextureAlpha(32);
         for (MicroButton button : microButtons) {
-            button.draw(mouseX, mouseY);
+            button.draw(context.mouseX(), context.mouseY());
         }
         UContext.resetTextureAlpha();
 
-        if (isHovered() && showKey && mouseIsOverKey(mouseX, mouseY)) setTooltip(Tooltip.create(
+        if (isHovered() && showKey && mouseIsOverKey(context.mouseX(), context.mouseY())) setTooltip(Tooltip.create(
                 Component.translatable("omm.raster.requires-api-key")
                         .append("\n")
                         .append(Component.translatable("omm.raster.click-info"))

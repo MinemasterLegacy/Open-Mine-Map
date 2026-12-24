@@ -5,11 +5,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.enums.ResizeDirection;
 import net.mmly.openminemap.hud.HudMap;
+import org.jspecify.annotations.NonNull;
 
 public class ResizeElement extends AbstractWidget {
 
@@ -27,14 +28,14 @@ public class ResizeElement extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         //context.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), 0xFF0000FF);
         if (isHovered()) context.requestCursor(direction.isVertical() ? CursorTypes.RESIZE_NS : CursorTypes.RESIZE_EW);
 
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {}
 
 
     @Override
@@ -90,7 +91,7 @@ public class ResizeElement extends AbstractWidget {
     }
 
     public void drawWidget(GuiGraphicsExtractor context) {
-        context.blit(RenderPipelines.GUI_TEXTURED, texture, getX(), getY(), 0, 0, getWidth(), getHeight(), getWidth(), getHeight());
+        context.blit(GuiPipeline.TEXTURED, texture, getX(), getY(), 0, 0, getWidth(), getHeight(), getWidth(), getHeight());
     }
 
     /*

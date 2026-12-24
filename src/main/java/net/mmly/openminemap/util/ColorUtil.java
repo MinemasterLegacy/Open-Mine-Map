@@ -2,7 +2,10 @@ package net.mmly.openminemap.util;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.mmly.openminemap.waypoint.WaypointScreen;
@@ -130,7 +133,8 @@ public class ColorUtil {
             NativeImage nImage = NativeImage.read(is);
 
             Identifier wayIdent = Identifier.fromNamespaceAndPath("openminemap", "recolored-texture-"+ pathInt);
-            client.getTextureManager().register(wayIdent, new DynamicTexture(new nameSupplier(), nImage));
+            TextureResources resources = TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), wayIdent);
+            Minecraft.getInstance().getTextureManager().registerProvider(wayIdent, new ExternalTextureProvider(resources));
             pathInt++;
 
             is.close();

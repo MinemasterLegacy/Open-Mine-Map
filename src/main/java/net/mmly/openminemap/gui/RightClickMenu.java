@@ -192,10 +192,10 @@ public class RightClickMenu extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         //context.fill(getX(), getY(), getX() + width, getY() + height, 0x00000000);
-        if (this.isMouseOver(mouseX, mouseY)) {
-            selectedOption = menuOptions.get((mouseY - getY()) / OPTION_HEIGHT);
+        if (this.isMouseOver(context.mouseX(), context.mouseY())) {
+            selectedOption = menuOptions.get((context.mouseY() - getY()) / OPTION_HEIGHT);
             if (selectedOption == RightClickMenuOption.NAME) {
                 selectedOption = null;
             }
@@ -204,7 +204,7 @@ public class RightClickMenu extends AbstractWidget {
         }
 
         if (selectedOption == RightClickMenuOption.OPEN_IN) {
-            int selId = (mouseX - getX() - webIconScroll) / 14;
+            int selId = (context.mouseX() - getX() - webIconScroll) / 14;
             if (selId < 0) webIconSelection = null;
             else if (selId > webIcons.size()-1) webIconSelection = null;
             else webIconSelection = webIcons.get(selId);

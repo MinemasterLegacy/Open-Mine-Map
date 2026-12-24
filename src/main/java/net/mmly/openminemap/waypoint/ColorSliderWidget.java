@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.draw.UContext;
@@ -30,10 +30,10 @@ public class ColorSliderWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         switch (type) {
             case HUE -> {
-                context.blit(RenderPipelines.GUI_TEXTURED, drawTexture, getX(), getY(), 0, 0, width, height, width, height);
+                context.blit(GuiPipeline.TEXTURED, drawTexture, getX(), getY(), 0, 0, width, height, width, height);
                 drawSelectionBox(context, hue);
             }
             case SATURATION -> {

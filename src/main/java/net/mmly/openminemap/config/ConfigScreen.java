@@ -26,6 +26,7 @@ import net.mmly.openminemap.map.TileManager;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.raster.ViewSetRastersScreen;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 
@@ -97,7 +98,7 @@ public class ConfigScreen extends Screen {
     @Override
     public void onClose() {
         Minecraft.getInstance().gui.setScreen(
-                returnScreen instanceof ViewSetRastersScreen ? returnScreen : new MapScreen()
+                returnScreen instanceof ViewSetRastersScreen ? returnScreen : MapScreen.getInstance()
         );
         MapScreen.updateAltScreenMap(this);
     }
@@ -298,7 +299,7 @@ public class ConfigScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor context) {
         updateScreenDims();
 
         creditLayer.setPosition(windowScaledWidth - creditLayer.getWidth() - 3, windowScaledHeight - BOTTOM_SPACE + 7);
@@ -307,7 +308,7 @@ public class ConfigScreen extends Screen {
         configHud.setY(windowScaledHeight - BOTTOM_BUTTON_OFFSET);
 
         //context.enableScissor(0, 0, windowScaledWidth, windowScaledHeight - BOTTOM_SPACE);
-        super.extractRenderState(context, mouseX, mouseY, delta);
+        super.extractRenderState(context);
 
         UContext.setContext(context);
         creditLayer.drawWidget(context, font);

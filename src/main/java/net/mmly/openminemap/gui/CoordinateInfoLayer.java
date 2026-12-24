@@ -51,7 +51,7 @@ public class CoordinateInfoLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
         setY(context.guiHeight()
                 - (showDistortion ? LINE_HEIGHT : 0)
                 - (showPlayerCoordinates ? LINE_HEIGHT : 0)

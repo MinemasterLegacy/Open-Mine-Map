@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
@@ -70,11 +71,11 @@ public class ChoiceSliderWidget extends AbstractSliderButton implements ConfigCh
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
-        super.extractWidgetRenderState(context, mouseX, mouseY, delta);
+        super.extractWidgetRenderState(context);
     }
 }

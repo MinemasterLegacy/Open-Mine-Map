@@ -3,6 +3,9 @@ package net.mmly.openminemap.event;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.arguments.SerializableArgument;
+import org.jspecify.annotations.NonNull;
 
 class CoordinateValue {
     public String value;
@@ -17,9 +20,12 @@ class CoordinateValue {
 
 }
 //  33.451363° -112.072678°
-public class CoordinateArgumentType implements ArgumentType<CoordinateValue> {
+public class CoordinateArgument implements SerializableArgument<CoordinateValue> {
+    private static final CoordinateArgument INSTANCE = new CoordinateArgument();
+    public static final SerializableArgument.Type<CoordinateArgument> TYPE = SerializableArgument.singletonType(INSTANCE);
+
     @Override
-    public CoordinateValue parse(StringReader reader) throws CommandSyntaxException {
+    public CoordinateValue parse(StringReader reader, @NonNull ParseContext context) throws CommandSyntaxException {
         int argBeginning = reader.getCursor();
         if (!reader.canRead()) {
             reader.skip();
@@ -31,8 +37,13 @@ public class CoordinateArgumentType implements ArgumentType<CoordinateValue> {
         return CoordinateValue.fromString(value);
     }
 
-    public static CoordinateArgumentType coordinateArgumentType() {
-        return new CoordinateArgumentType();
+    @Override
+    public @NonNull Type<? extends SerializableArgument<CoordinateValue>> type() {
+        return TYPE;
+    }
+
+    public static ArgumentType<CoordinateValue> coordinateArgumentType() {
+        return INSTANCE.toBrigadier();
     }
 }
 

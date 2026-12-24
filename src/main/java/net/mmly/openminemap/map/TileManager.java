@@ -25,6 +25,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.NoSuchElementException;
@@ -44,6 +45,7 @@ public class TileManager {
     public static String cacheName;
     static LinkedList<LoadableTile> tileLoadQueue = new LinkedList<>();
     static LinkedList<RegisterableTile> tileRegisteringQueue = new LinkedList<>();
+    protected static ArrayList<TileLoader> loaders = new ArrayList<>();
 
     public static int getThemeColor() {
         return themeColor;
@@ -408,11 +410,8 @@ public class TileManager {
         return new File(TileManager.getRootFile() + "openminemap/"+tile.raster.name+"/"+tile.zoom+"/"+tile.x+"-"+tile.y+".lock");
     }
 
-}
-
-class nameSupplier implements Supplier<String> {
-    @Override
-    public String get() {
-        return "osmTileName";
+    public static void stopLoaders() {
+        for (TileLoader loader : loaders) loader.interrupt();
     }
+
 }

@@ -128,7 +128,15 @@ public class DrawableClaim {
         if (considerTimeLimit) lastReloaded = Util.getMillis();
     }
 
+    public static void stopLoader() {
+        Loader.instance.interrupt();
+    }
+
     public static class Loader extends Thread {
+
+        public static Loader instance;
+        Loader() {instance = this;}
+
         @Override
         public void run() {
             loadClaims();
@@ -146,6 +154,8 @@ public class DrawableClaim {
                 if (RequestManager.getClaims() == null) throw new Exception();
                 OmmMap.claims = DrawableClaim.of(RequestManager.getClaims());
                 //if (ConfigFile.readParameter(ConfigOptions.__SHOW_DEVELOPER_OPTIONS).equals("true")) MinecraftClient.getInstance().player.sendMessage(Text.literal("Claim triangulation success rate: " + (((double) DrawableClaim.succeededTriangulations / OmmMap.claims.length) * 100) + "%"), false);
+            } catch (InterruptedException e) {
+                instance = null;
             } catch (Exception e) {
                 e.printStackTrace();
                 Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.error.load-claims"));

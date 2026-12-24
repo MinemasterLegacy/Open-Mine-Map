@@ -11,10 +11,12 @@ import net.mmly.openminemap.util.NamedLocation;
 import net.mmly.openminemap.util.TileUrl;
 
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 public class RequestManager {
 
+    protected static ArrayList<Requester> requesters = new ArrayList<>();
     protected static SearchResult[] searchResults = null;
     protected static boolean claimsLoaded = true;
     protected static InputStream claims = null;
@@ -129,5 +131,9 @@ public class RequestManager {
 
     public static MapType currentPriorityMapType() {
         return Minecraft.getInstance().gui.screen() == null ? MapType.HUD : MapType.FULLSCREEN;
+    }
+
+    public static void stopAll() {
+        for (Requester requester : requesters) requester.interrupt();
     }
 }

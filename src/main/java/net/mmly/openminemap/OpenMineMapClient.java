@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.Identifier;
@@ -16,7 +17,9 @@ import net.mmly.openminemap.enums.ConfigOptions;
 import net.mmly.openminemap.event.CommandHandler;
 import net.mmly.openminemap.event.KeyInputHandler;
 import net.mmly.openminemap.gui.MapScreen;
+import net.mmly.openminemap.http.RequestManager;
 import net.mmly.openminemap.hud.HudMap;
+import net.mmly.openminemap.map.DrawableClaim;
 import net.mmly.openminemap.map.TileManager;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.network.NetworkState;
@@ -28,7 +31,7 @@ import net.mmly.openminemap.util.WaypointFile;
 
 import java.util.ArrayList;
 
-public class OpenMineMapClient implements ClientModInitializer { // client class
+public class OpenMineMapClient implements ClientModInitializer, ClientLifecycleEvents.ClientStopping { // client class
 
     public static ArrayList<String> debugMessages = new ArrayList<>();
     public static boolean SHOWDEVELOPEROPTIONS = false;
@@ -84,6 +87,15 @@ public class OpenMineMapClient implements ClientModInitializer { // client class
         });
         //PlayerInfoPacketCodec.CODEC.encodeStart(JsonOps.IN);
 
+        ClientLifecycleEvents.CLIENT_STOPPING.register(this);
+
+    }
+
+    @Override
+    public void onClientStopping(Minecraft client) {
+        RequestManager.stopAll();
+        DrawableClaim.stopLoader();
+        TileManager.stopLoaders();
     }
 }
 

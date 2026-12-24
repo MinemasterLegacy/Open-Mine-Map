@@ -18,6 +18,7 @@ public class TileLoader extends Thread {
 
     public TileLoader(LoadableTile[] tilesToLoad) {
         this(tilesToLoad, RegisterableTile.TILE_MANAGER);
+        TileManager.loaders.add(this);
     }
 
     public TileLoader(LoadableTile[] tilesToLoad, RegisterableTile.Queuer destination) {
@@ -62,6 +63,7 @@ public class TileLoader extends Thread {
                 new RegisterableTile(in, tile.key, tile.raster, destination).queue();
             }
         }
+        TileManager.loaders.remove(this);
     }
 
     private static boolean lockExists(LoadableTile tile) {

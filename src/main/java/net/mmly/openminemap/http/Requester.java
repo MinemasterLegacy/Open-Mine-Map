@@ -7,6 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.*;
+import java.util.ArrayList;
 
 public abstract class Requester<T> extends Thread {
 
@@ -24,6 +25,7 @@ public abstract class Requester<T> extends Thread {
         this.INTERVAL_MS = intervalMs;
         this.PERSISTENT = persistent;
         this.REQUEST_THREAD_TYPE = requestThreadType;
+        RequestManager.requesters.add(this);
     }
 
     public final void setPendingRequest(T pendingRequest) {
@@ -39,8 +41,7 @@ public abstract class Requester<T> extends Thread {
             }
             try {
                 Thread.sleep(INTERVAL_MS);
-            } catch (InterruptedException e) { //should never happen, Thread.interrupt() is never called
-                OpenMineMap.LOGGER.error("HTTP Requester thread was unexpectedly interrupted and will terminate: " + e.getMessage());
+            } catch (InterruptedException e) {
                 stopThread();
             }
         }
@@ -49,6 +50,7 @@ public abstract class Requester<T> extends Thread {
     public final void stopThread() {
         if (ConfigOptions.__LOG_HTTP_REQUESTS.getAsBoolean()) OpenMineMap.LOGGER.info("Shutting down request thread of type \"" + REQUEST_THREAD_TYPE + "\"");
         this.stop = true;
+        RequestManager.requesters.remove(this);
     }
     
     public final InputStream get(String url) {

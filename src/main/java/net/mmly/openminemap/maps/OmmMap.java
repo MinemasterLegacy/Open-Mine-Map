@@ -643,9 +643,7 @@ public class OmmMap extends AbstractWidget {
         setMapLon(areaCenterLon);
         setMapCenterY(areaCenterY);
 
-        if (viaSearchMenu) {
-            setMapCenterX(mapCenterX - ((double) searchMenuRightBound / 2));
-        }
+        if (viaSearchMenu) setMapCenterX(mapCenterX - ((double) searchMenuRightBound / 2));
     }
 
     public void setFocusedResult(int result) {

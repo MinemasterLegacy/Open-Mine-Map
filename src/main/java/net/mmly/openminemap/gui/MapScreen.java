@@ -557,6 +557,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
 
         MapScreen.map.updateTimeRelatedVars();
 
+        map.setRenderSize(graphics.guiWidth(), graphics.guiHeight());
         PlayerAttributes.updatePlayerAttributes();
         if (textIsRainbow) setPlainTextColor(ColorUtil.getCurrentRainbowColor(), false);
 

@@ -137,6 +137,10 @@ public class MapConfigScreen extends Screen {
         if (!HudMap.showCompass) return;
         compassLeftResize.drawWidget(graphics);
         compassRightResize.drawWidget(graphics);
+
+        saveButton.drawWidget();
+        exitButton.drawWidget();
+        resetConfigButton.drawWidget();
     }
 
     @Override

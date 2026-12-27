@@ -60,9 +60,7 @@ public class SearchResult {
         MapScreen.map.setMapLatLong(latitude, longitude);
         MapScreen.map.setMapCenterX(MapScreen.map.getMapCenterX() - ((double) SearchBoxLayer.getInstance().getRight() / 2));
 
-        if (zoom > 0) {
-            MapScreen.map.setMapZoom(zoom);
-        }
+        if (zoom > 0) MapScreen.map.setMapZoom(zoom);
         MapScreen.map.clampZoom();
     }
 }

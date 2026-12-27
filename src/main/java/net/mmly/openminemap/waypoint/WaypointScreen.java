@@ -371,7 +371,7 @@ public class WaypointScreen extends Screen {
         if (!TileManager.doReverseScroll) verticalAmount *= -1;
 
         if (shiftPressed) {
-            if (horizontalAmount > 0) leftButton.onClick();
+            if (verticalAmount < 0) leftButton.onClick();
             else rightButton.onClick();
         } else if (mouseX > midPoint) {
             int maxScroll = Math.max(390 - Minecraft.getInstance().getWindow().getGuiScaledHeight(), 0);
@@ -514,13 +514,20 @@ public class WaypointScreen extends Screen {
             Minecraft.getInstance().getTextureManager().registerProvider(wayIdent, new ExternalTextureProvider(resources));
             pathInt++;
 
+            context.blit(GuiPipeline.TEXTURED, wayIdent, x, y, 0, 0, width, height, width, height);
+
             is.close();
             nImage.close();
             os.close();
+            return;
 
-        } catch (IOException | IllegalArgumentException e) {
-            context.blit(GuiPipeline.TEXTURED, identifier, x, y, 0, 0, width, height, width, height);
+        } catch (IllegalArgumentException _) {
+
+        } catch (IOException e) {
+            OpenMineMap.LOGGER.warn("Unable to colorize waypoint: IOError occurred.");
         }
+
+        context.blit(GuiPipeline.TEXTURED, identifier, x, y, 0, 0, width, height, width, height);
     }
 
     public static void colorize(BufferedImage image, float hue, float sat, float bright) throws IllegalArgumentException {

@@ -27,6 +27,7 @@ import net.mmly.openminemap.raster.ViewSetRastersScreen;
 import net.mmly.openminemap.util.ConfigFile;
 import org.jspecify.annotations.NonNull;
 
+import java.awt.*;
 import java.util.ArrayList;
 
 public class ConfigScreen extends Screen {
@@ -184,7 +185,9 @@ public class ConfigScreen extends Screen {
         HudMap.loadConfigParameters();
         ConfigFile.writeToFile();
         ButtonLayer.texturedButtons = ConfigOption.BUTTON_STYLE.getAsBooleanFromValues(ConfigOption.Values.BUTTON_STYLES);
-        MapScreen.setPlainTextColor(ConfigOption.TEXT_COLOR.getAsInt(), true);
+        String textColor = ConfigOption.TEXT_COLOR.getAsString();
+        if (textColor.equals("rainbow")) MapScreen.setPlainTextColor(0xFF7f7f7f, true);
+        else MapScreen.setPlainTextColor(Color.decode(textColor).getRGB(), false);
         if (ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF) && RequestManager.claimsNotLoaded()) {
             DrawableClaim.reloadClaimData(false, false, true);
         }
@@ -202,6 +205,8 @@ public class ConfigScreen extends Screen {
 
         UGraphics.setGraphics(graphics);
         creditLayer.drawWidget(graphics, font);
+        checkButtonLayer.drawWidget();
+        exitButtonLayer.drawWidget();
         UGraphics.drawJustifiedText(Component.literal("OpenMineMap v" + OpenMineMapClient.MOD_VERSION), Justify.RIGHT, graphics.guiWidth() - 5, graphics.guiHeight() - 16, 0xFFFFFFFF, true);
     }
 }

@@ -27,6 +27,11 @@ import java.time.Duration;
 
 public class WaypointEntryWidget extends AbstractWidget {
 
+    private static final int SEL_NONE = 0;
+    private static final int SEL_EDIT = 1;
+    private static final int SEL_VIEW = 2;
+    private static final int SEL_PIN = 3;
+
     private static final Font FONT = Minecraft.getInstance().font;
     private static final int SELECTION_SIZE = 14;
     private final Waypoint waypoint;
@@ -44,7 +49,7 @@ public class WaypointEntryWidget extends AbstractWidget {
 
     private boolean visibleWaypoint;
     private boolean pinnedWaypoint;
-    private Selection selection = Selection.NONE;
+    private int selection = SEL_NONE;
 
     private int mx = 0;
     private int my = 0;
@@ -112,7 +117,7 @@ public class WaypointEntryWidget extends AbstractWidget {
         graphics.blit(GuiPipeline.TEXTURED, waypoint.identifier, getX() + 3, getY() + 3, 0, 0, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE);
 
         int xMod = 0;
-        selection = Selection.NONE;
+        selection = SEL_NONE;
         if (mx < getRight() - 51) {
             setTooltip(Tooltip.create(Component.nullToEmpty(waypoint.name)));
             setTooltipDelay(Duration.ofMillis(1000));
@@ -122,7 +127,7 @@ public class WaypointEntryWidget extends AbstractWidget {
             if (mouseIsInSelectionArea(getX() + width - 17 - (xMod * 16), getY() + 3)) { //fixme clicking not working
                 setTooltip(Tooltip.create(tooltipMessages[xMod]));
                 setTooltipDelay(Duration.ZERO);
-                selection = Selection.getById(xMod + 1);
+                selection = xMod + 1;
                 if (this.isHovered()) graphics.requestCursor(CursorTypes.POINTING_HAND);
 
             }
@@ -152,7 +157,7 @@ public class WaypointEntryWidget extends AbstractWidget {
     @Override
     public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
 
-        if (lastCheckedButton == 1) {
+        if (lastCheckedButton == InputConstants.MOUSE_BUTTON_RIGHT) {
             ContextMenu.enableMenu(
                     ContextMenuType.SCREEN_WAYPOINT,
                     getX(),
@@ -162,39 +167,19 @@ public class WaypointEntryWidget extends AbstractWidget {
             return;
         }
 
-        if (selection == Selection.VIEW) {
-            setVisible(!visibleWaypoint);
-        }
-        if (selection == Selection.PIN) {
-            setPinned(!pinnedWaypoint);
-        }
-        if (selection == Selection.EDIT) {
-            if (WaypointScreen.instance.editingWaypointName.equals(waypoint.name)) {
-                WaypointScreen.instance.exitEditMode();
-            } else {
-                editThisWaypoint();
+        switch (selection) {
+            case SEL_VIEW -> setVisible(!visibleWaypoint);
+            case SEL_PIN -> setPinned(!pinnedWaypoint);
+            case SEL_EDIT -> {
+                if (WaypointScreen.instance.editingWaypointName.equals(waypoint.name)) {
+                    WaypointScreen.instance.exitEditMode();
+                } else editThisWaypoint();
             }
-
         }
+
     }
 
     private boolean mouseIsInSelectionArea(int x, int y) {
         return mx >= x && my >= y && mx <= x + SELECTION_SIZE && my <= y + SELECTION_SIZE;
-    }
-}
-
-enum Selection {
-    NONE,
-    EDIT,
-    VIEW,
-    PIN;
-
-    public static Selection getById(int i) {
-        return switch (i) {
-            case 1 -> EDIT;
-            case 2 -> VIEW;
-            case 3 -> PIN;
-            default -> NONE;
-        };
     }
 }

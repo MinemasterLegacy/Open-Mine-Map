@@ -116,7 +116,7 @@ public enum ConfigOption { //no underscore for standard config option, one for s
         try {
             return Integer.parseInt(ConfigFile.readOption(this));
         } catch (NumberFormatException e) {
-            OpenMineMap.LOGGER.warn("Failed to parse config option {} with value {}to integer.", this, ConfigFile.readOption(this));
+            OpenMineMap.LOGGER.warn("Failed to parse config option {} with value {} to integer.", this, ConfigFile.readOption(this));
             return Integer.parseInt(ConfigFile.readDefaultParameter(this));
         }
     }
@@ -125,7 +125,7 @@ public enum ConfigOption { //no underscore for standard config option, one for s
         try {
             return Double.parseDouble(ConfigFile.readOption(this));
         } catch (NumberFormatException | NullPointerException e) {
-            OpenMineMap.LOGGER.warn("Failed to parse config option {} with value {}to double.", this, ConfigFile.readOption(this));
+            OpenMineMap.LOGGER.warn("Failed to parse config option {} with value {} to double.", this, ConfigFile.readOption(this));
             return Double.parseDouble(ConfigFile.readDefaultParameter(this));
         }
     }

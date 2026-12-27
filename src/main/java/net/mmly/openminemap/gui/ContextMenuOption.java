@@ -1,6 +1,6 @@
 package net.mmly.openminemap.gui;
 
-public enum RightClickMenuOption {
+public enum ContextMenuOption {
     TELEPORT_HERE("teleport-here"),
     COPY_COORDINATES("copy-coordinates"),
     OPEN_IN("open-in"),
@@ -12,14 +12,14 @@ public enum RightClickMenuOption {
     REVERSE_SEARCH("reverse-search"),
     NAME(null);
 
-    private final String translationSubKey;
+    private final String TRANSLATION_SUBKEY;
 
-    RightClickMenuOption(String translationSubKey) {
-        this.translationSubKey = translationSubKey;
+    ContextMenuOption(String translationSubKey) {
+        this.TRANSLATION_SUBKEY = translationSubKey;
     }
 
     public String getTranslationKey() {
-        return "omm.rcm." + translationSubKey;
+        return "omm.rcm." + TRANSLATION_SUBKEY;
     }
 
 }

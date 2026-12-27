@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "Geral",
-  "omm.config.category.overlays": "Sobreposições",
   "omm.config.category.tile-source": "Fonte de Telhas",
   "omm.config.gui.exit-without-saving": "Sair sem Salvar",
   "omm.config.gui.next-source": "Próxima Fonte",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "Direções",
   "omm.config.option.hover-names": "Mostrar Nomes no Hover",
   "omm.config.option.players": "Jogadores",
-  "omm.config.option.rcm-uses": "Uso do Menu Clique Direito",
   "omm.config.option.reverse-scroll": "Inverter Rolagem",
   "omm.config.option.snap-angle": "Ângulo de Fixação",
   "omm.config.option.zoom-strength": "Força do Zoom",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "Mostrar Indicadores de Direção em todos os mapas",
   "omm.config.tooltip.hover-names": "Mostrar nomes dos jogadores ao passar o mouse sobre jogadores no mapa em tela cheia",
   "omm.config.tooltip.players": "Mostrar Jogadores em todos os mapas",
-  "omm.config.tooltip.rcm-uses": "O comando que será usado para teleportar usando o Menu Clique Direito em Tela Cheia.",
   "omm.config.tooltip.reverse-scroll": "Inverter a roda do mouse.",
   "omm.config.tooltip.snap-angle": "Definir um ângulo que pode ser fixado usando uma tecla. Útil para fazer linhas retas. (Use um ângulo do Minecraft)",
   "omm.config.tooltip.tile-source": "Defina uma URL personalizada para carregar telhas. Clique para mais informações.",

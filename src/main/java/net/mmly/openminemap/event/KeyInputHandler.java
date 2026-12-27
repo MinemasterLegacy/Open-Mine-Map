@@ -8,19 +8,19 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.hud.HudMap;
 import net.mmly.openminemap.map.PlayerAttributes;
 import net.mmly.openminemap.raster.ViewSetRastersScreen;
 import net.mmly.openminemap.util.UnitConvert;
 
-import java.io.InputStream;
-
 public class KeyInputHandler {
     public static final KeyMapping.Category KEY_CATEGORY_OPENMINEMAP = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("openminemap", "keycategory")); //"key.category.osmMap.osmMapCategory";
     public static final String KEY_FULLSCREEN_OSM_MAP = "omm.key.open-fullscreen-map"; //"key.osmMap.fullscreenOsmMap";
-    public static final String KEY_ZOOMIN_HUD_OSM_MAP = "omm.key.zoom-in";
-    public static final String KEY_ZOOMOUT_HUD_OSM_MAP = "omm.key.zoom-out";
+    public static final String KEY_ZOOM_IN_HUD_OSM_MAP = "omm.key.zoom-in";
+    public static final String KEY_ZOOM_OUT_HUD_OSM_MAP = "omm.key.zoom-out";
     public static final String KEY_TOGGLE_HUD_OSM_MAP = "omm.key.toggle-map";
     public static final String KEY_COPY_COORDINATES = "omm.key.copy-coordinates";
     public static final String KEY_SNAP_ANGLE = "omm.key.snap-angle";
@@ -42,7 +42,7 @@ public class KeyInputHandler {
 
     //event handling for when the keys are pressed
     public static void registerKeyInputs() {
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+        ClientTickEvents.END_CLIENT_TICK.register(_ -> {
             if (openFullscreenOsmMapKey.consumeClick()) Minecraft.getInstance().gui.setScreen(new MapScreen());
             if (hudMapZoomInKey.consumeClick()) HudMap.zoomIn();
             if (hudMapZoomOutKey.consumeClick()) HudMap.zoomOut();
@@ -56,20 +56,20 @@ public class KeyInputHandler {
     public static void register() { //function for registering the new keybinds; called in TutorialModClient
         openFullscreenOsmMapKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 KEY_FULLSCREEN_OSM_MAP, //translation key of the keybinding's name
-                InputConstants.Type.KEYBOARD, //the type of the keybinding, KEYSYM for keyboard, MOUSE for mouse
+                InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_N, //the keycode of the key
                 KEY_CATEGORY_OPENMINEMAP //the translation key of the keybinding's category
         ));
 
         hudMapZoomInKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                KEY_ZOOMIN_HUD_OSM_MAP,
+                KEY_ZOOM_IN_HUD_OSM_MAP,
                 InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_EQUALS,
                 KEY_CATEGORY_OPENMINEMAP
         ));
 
         hudMapZoomOutKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                KEY_ZOOMOUT_HUD_OSM_MAP,
+                KEY_ZOOM_OUT_HUD_OSM_MAP,
                 InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_MINUS,
                 KEY_CATEGORY_OPENMINEMAP
@@ -112,60 +112,63 @@ public class KeyInputHandler {
 
     public static void snapToAngle(double angle) {
         Minecraft minecraftClient = Minecraft.getInstance();
-        PlayerAttributes.updatePlayerAttributes(minecraftClient);
+        PlayerAttributes.updatePlayerAttributes();
         //int cardinalDirection = minecraftClient.player.getFacing().getHorizontal();//0 is south, 1 is west, 2 is north, 3 is east
         double facing = (Math.round(PlayerAttributes.yaw));
         facing += (360 * (facing < 0 ? 1 : 0));
         double snapAngle = -angle; //range: [0, 90]
         //System.out.println(snapAngle);
-        while (Math.abs(facing - snapAngle) >=45 && snapAngle <= 360) {
+        while (Math.abs(facing - snapAngle) >= 45 && snapAngle <= 360) {
             snapAngle += 90;
         }
 
         //System.out.println(snapAngle);
         if (minecraftClient.player == null) {
-            minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.error.snap-angle")
-                    .withStyle(ChatFormatting.RED)
-                    .withStyle(ChatFormatting.ITALIC));
-        } else {
-            minecraftClient.player.setYRot((float) snapAngle);
-            minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.snap-angle")
-                    .withStyle(ChatFormatting.GRAY)
-                    .withStyle(ChatFormatting.ITALIC));
+            OpenMineMap.LOGGER.error("Could not snap player to angle: Client player is null!");
+            return;
         }
+        minecraftClient.player.setYRot((float) snapAngle);
+        minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.snap-angle")
+                .withStyle(ChatFormatting.GRAY)
+                .withStyle(ChatFormatting.ITALIC));
+
 
     }
 
     private static void copyPlayerCoordinates() {
-        Minecraft minecraftClient = Minecraft.getInstance();
-        PlayerAttributes.updatePlayerAttributes(minecraftClient);
+        Player clientPlayer = Minecraft.getInstance().player;
+        if (clientPlayer == null) {
+            OpenMineMap.LOGGER.error("Could not copy player coordinates: Client player is null!");
+            return;
+        }
+
+        PlayerAttributes.updatePlayerAttributes();
         try {
             //Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection("test"), null);
             if (Double.isNaN(PlayerAttributes.latitude)) {
                 stopIt++;
                 if (stopIt >= 10) {
-                    minecraftClient.player.sendSystemMessage(Component.literal("stop it.")
+                    clientPlayer.sendSystemMessage(Component.literal("stop it.")
                             .withStyle(ChatFormatting.RED)
                             .withStyle(ChatFormatting.ITALIC)
                             .withStyle(ChatFormatting.BOLD));
                     stopIt = 0;
                 } else {
-                    minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.error.out-of-bounds")
+                    clientPlayer.sendSystemMessage(Component.translatable("omm.key.execute.error.out-of-bounds")
                             .withStyle(ChatFormatting.GRAY)
                             .withStyle(ChatFormatting.ITALIC));
                 }
 
             } else {
                 Minecraft.getInstance().keyboardHandler.setClipboard(UnitConvert.floorToPlace(PlayerAttributes.latitude, 7) + " " + UnitConvert.floorToPlace(PlayerAttributes.longitude, 7));
-                minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.copy-coordinates")
+                clientPlayer.sendSystemMessage(Component.translatable("omm.key.execute.copy-coordinates")
                         .withStyle(ChatFormatting.GRAY)
                         .withStyle(ChatFormatting.ITALIC));
             }
         } catch (Exception e) {
-                minecraftClient.player.sendSystemMessage(Component.translatable("omm.key.execute.error.copy-coordinates")
-                        .withStyle(ChatFormatting.RED)
-                        //.formatted(Style.EMPTY.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/say e"))));
-                        .withStyle(ChatFormatting.ITALIC));
+            clientPlayer.sendSystemMessage(Component.translatable("omm.key.execute.error.copy-coordinates")
+                    .withStyle(ChatFormatting.RED)
+                    .withStyle(ChatFormatting.ITALIC));
         }
     }
 

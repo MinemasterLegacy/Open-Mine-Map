@@ -1,9 +1,9 @@
 package net.mmly.openminemap.mixin;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.event.CommandHandler;
-import net.mmly.openminemap.gui.RightClickMenu;
+import net.mmly.openminemap.gui.ContextMenu;
 import net.mmly.openminemap.projection.CoordinateValueError;
 import net.mmly.openminemap.projection.Projection;
 import org.spongepowered.asm.mixin.Mixin;
@@ -37,9 +37,10 @@ public class TeleportMixin {
     );
 
     @ModifyVariable(method = "sendCommand", at = @At(value = "HEAD"), argsOnly = true, ordinal = 0)
+    //todo test if this causes crashes when using variable name (i believe that was happening previously)
     private static String injected(String command) {
-        if (!ConfigOptions.TELEPORT_INTERCEPT.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF)) return command;
-        if (!RightClickMenu.useTpll()) return command;
+        if (!ConfigOption.TELEPORT_INTERCEPT.getAsBooleanFromValues(ConfigOption.Values.ON_OFF)) return command;
+        if (!ContextMenu.useTpll()) return command;
         if (CommandHandler.forceNoIntercept) return command;
 
         String prefix = null;
@@ -64,9 +65,9 @@ public class TeleportMixin {
         try {
             latLon = Projection.to_geo(Double.parseDouble(arguments.get(0)), Double.parseDouble(arguments.get(2)));
             command = "tpll " +
-                latLon[0] + " " +
-                latLon[1] + " " +
-                arguments.get(1);
+                    latLon[0] + " " +
+                    latLon[1] + " " +
+                    arguments.get(1);
         } catch (CoordinateValueError | NumberFormatException ignored) {
             //do nothing, command will not be modified
         }

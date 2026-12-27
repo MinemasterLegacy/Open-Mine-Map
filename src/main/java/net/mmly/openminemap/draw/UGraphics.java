@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.cursor.CursorType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.layouts.LayoutElement;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -14,28 +14,23 @@ import org.joml.Matrix3x2fStack;
 
 import java.util.TreeMap;
 
-public class UContext { //UniversalContext ; makes it easier to update draw methods per-version and allows for adding custom ones ; also eliminates the need to pass a context with draw methods
+public class UGraphics { //UniversalContext ; makes it easier to update draw methods per-version and allows for adding custom ones ; also eliminates the need to pass a context with draw methods
 
-    static GuiGraphicsExtractor drawContext;
-    static Font textRenderer = Minecraft.getInstance().font;
-    @Deprecated
+    private static final Font FONT = Minecraft.getInstance().font;
+    private static GuiGraphicsExtractor graphics;
     private static int textureAlphaColor = 0xFFFFFFFF;
-    public static int SEMI_TRANSPARENT_UI_ALPHA = 64;
+    public static final int SEMI_TRANSPARENT_UI_ALPHA = 64;
 
-    public static void setContext(GuiGraphicsExtractor context) {
-        drawContext = context;
+    public static void setGraphics(GuiGraphicsExtractor graphics) {
+        UGraphics.graphics = graphics;
     }
 
     public static GuiGraphicsExtractor getContext() {
-        return drawContext;
+        return graphics;
     }
 
     public static void setCursorContext(CursorType cursor) {
-        drawContext.requestCursor(cursor);
-    }
-
-    public static void setTextRenderer(Font renderer) {
-        textRenderer = renderer;
+        graphics.requestCursor(cursor);
     }
 
     // x value defines different points depending on justification:
@@ -44,57 +39,43 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
     //  - Center: defines center
     public static void drawJustifiedText(Component text, Justify justify, int x, int y, int color, boolean shadow) {
         switch (justify) {
-            case LEFT: {
-                drawContext.text(textRenderer, text, x, y, color, shadow);
-                break;
-            }
-            case RIGHT: {
-                drawContext.text(textRenderer, text, x - textRenderer.width(text), y, color, shadow);
-                break;
-            }
-            case CENTER: {
-                drawContext.text(textRenderer, text, x - (textRenderer.width(text) / 2), y, color, shadow);
-                break;
-            }
+            case LEFT -> graphics.text(FONT, text, x, y, color, shadow);
+            case RIGHT -> graphics.text(FONT, text, x - FONT.width(text), y, color, shadow);
+            case CENTER -> graphics.text(FONT, text, x - (FONT.width(text) / 2), y, color, shadow);
         }
     }
+
     public static void drawJustifiedText(MutableComponent text, Justify justify, int x, int y, int color) {
         drawJustifiedText(text, justify, x, y, color, false);
     }
 
     public static void drawBorder(int x, int y, int width, int height, int color) {
-        drawContext.fill(x, y, x + width, y + 1, color);
-        drawContext.fill(x, y + height - 1, x + width, y + height, color);
-        drawContext.fill(x, y + 1, x + 1, y + height - 1, color);
-        drawContext.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
+        graphics.fill(x, y, x + width, y + 1, color);
+        graphics.fill(x, y + height - 1, x + width, y + height, color);
+        graphics.fill(x, y + 1, x + 1, y + height - 1, color);
+        graphics.fill(x + width - 1, y + 1, x + width, y + height - 1, color);
     }
+
+    @SuppressWarnings("unused")
     public static void drawBorderZone(int x, int y, int x2, int y2, int color) {
         drawBorder(x, y, x2 - x, y2 - y, color);
     }
 
     public static void fillWidget(LayoutElement widget, int color) {
-        UContext.fillZone(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), color);
+        UGraphics.fillZone(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), color);
     }
 
     public static void borderWidget(LayoutElement widget, int color) {
-        UContext.drawBorder(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), color);
+        UGraphics.drawBorder(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), color);
     }
 
     public static void fillZone(int x, int y, int width, int height, int color) {
-        drawContext.fill(x, y, x + width, y + height, color);
-    }
-
-    public static void square(int x, int y, int radius, int color) {
-        drawContext.fill(x - radius, y - radius, x + radius, y + radius, color);
+        graphics.fill(x, y, x + width, y + height, color);
     }
 
     public static void fillAndDrawText(Component text, int x, int y, int marginWidth, int marginHeight, int fillColor, int textColor, boolean shadow) {
-        fillZone(x, y, (marginWidth * 2) + textRenderer.width(text), (marginHeight * 2) + textRenderer.lineHeight, fillColor);
+        fillZone(x, y, (marginWidth * 2) + FONT.width(text), (marginHeight * 2) + FONT.lineHeight, fillColor);
         drawJustifiedText(text, Justify.LEFT, x + marginWidth, y + marginHeight, textColor, shadow);
-    }
-
-    public static void fillAndDrawText(Component text, int x, int y, int marginWidth, int marginHeight, int fillColor, int textColor) {
-        fillAndDrawText(text, x, y, marginWidth, marginHeight, fillColor, textColor, false);
     }
 
     /// Range 0-255
@@ -119,11 +100,10 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
     }
 
     public static void drawTexture(Identifier identifier, int x, int y, int width, int height, float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
-        drawContext.blit(GuiPipeline.TEXTURED, identifier, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, textureAlphaColor);
+        graphics.blit(GuiPipeline.TEXTURED, identifier, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight, textureAlphaColor);
     }
 
     public static float[][] sortTriangleToDrawOrder(float[][] triangle) {
-        //System.out.println(Arrays.deepToString(triangle));
         double[] center = getCircumcenter(triangle);
         TreeMap<Double, float[]> points = new TreeMap<>();
         for (int i = 0; i < 3; i++) {
@@ -152,7 +132,7 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
         double d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
         double ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
         double uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
-        return new double[] {ux, uy};
+        return new double[]{ux, uy};
     }
 
     private static void rotateRad(Matrix3x2fStack matrixStack, float radians) {
@@ -163,7 +143,7 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
         //drawContext.drawVerticalLine(x, y1, y2, 0xFF000000);
         int y = y1;
         while (y < y2) {
-            drawContext.fill(x, y, x + 1, y + 1, color);
+            graphics.fill(x, y, x + 1, y + 1, color);
             y += 2;
         }
     }
@@ -171,15 +151,14 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
     public static void drawDottedHorizontalLine(int x1, int x2, int y, int color) {
         int x = x1;
         while (x < x2) {
-            drawContext.fill(x, y, x + 1, y + 1, color);
+            graphics.fill(x, y, x + 1, y + 1, color);
             x += 2;
         }
     }
 
+    @Deprecated
     public static void drawDiagonalLine(int[] start, int[] end, float thickness, int color) {
-
-
-        Matrix3x2fStack matrixStack = drawContext.pose();
+        Matrix3x2fStack matrixStack = graphics.pose();
         matrixStack.pushMatrix();
 
         double boundsX = start[0] - end[0];
@@ -193,11 +172,8 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
         rotateRad(matrixStack, (float) Math.atan2(boundsY, boundsX));
         matrixStack.scale(length / 2, thickness / 2);
 
-        drawContext.fill(-1, -1, 1, 1, color);
+        graphics.fill(-1, -1, 1, 1, color);
         matrixStack.popMatrix();
-
-
-
     }
 
     public static void drawButtonOnWidget(LayoutElement widget, boolean disabled, boolean highlighted) {
@@ -205,14 +181,14 @@ public class UContext { //UniversalContext ; makes it easier to update draw meth
     }
 
     public static void drawButton(int x, int y, int width, int height, boolean disabled, boolean highlighted) {
-        drawContext.blitSprite(
+        graphics.blitSprite(
                 GuiPipeline.TEXTURED,
                 disabled ?
-                    Identifier.withDefaultNamespace("widget/button_disabled") :
-                    (highlighted ?
-                            Identifier.withDefaultNamespace("widget/button_highlighted") :
-                            Identifier.withDefaultNamespace("widget/button")
-                ),
+                        Identifier.withDefaultNamespace("widget/button_disabled") :
+                        (highlighted ?
+                                Identifier.withDefaultNamespace("widget/button_highlighted") :
+                                Identifier.withDefaultNamespace("widget/button")
+                        ),
                 x, y, width, height, textureAlphaColor);
     }
 

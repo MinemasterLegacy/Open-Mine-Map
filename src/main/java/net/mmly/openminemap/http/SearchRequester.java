@@ -25,8 +25,8 @@ public class SearchRequester extends LocationJsonRequester<NamedLocation> {
     }
 
     SearchResult[] searchResultRequest(String query, double latFocus, double lonFocus) {
-        String urlPattern = "https://photon.komoot.io/api/?q=" + query.replaceAll("[^a-zA-Z0-9 ]", "").replaceAll(" ", "+") + "&limit=" + SearchBoxLayer.MAX_RESULTS;
-        if (!OmmMap.geoCoordsOutOfBounds(latFocus, lonFocus) && !Double.isNaN(latFocus) && !Double.isNaN(lonFocus)) {
+        String urlPattern = "https://photon.komoot.io/api/?q=" + query.replaceAll("[^a-zA-Z0-9 ]", "").replace(" ", "+") + "&limit=" + SearchBoxLayer.MAX_RESULTS;
+        if (OmmMap.geoCoordsInBounds(latFocus, lonFocus) && !Double.isNaN(latFocus) && !Double.isNaN(lonFocus)) {
             urlPattern += "&lat=" + latFocus + "&lon=" + lonFocus;
         }
 

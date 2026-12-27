@@ -1,6 +1,6 @@
 package net.mmly.openminemap.waypoint;
 
-public enum ColorSliderType {
+public enum HsvChannel {
     HUE,
     SATURATION,
     VALUE

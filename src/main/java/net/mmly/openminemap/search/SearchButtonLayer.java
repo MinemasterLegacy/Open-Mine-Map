@@ -8,7 +8,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.util.ColorUtil;
@@ -19,19 +19,19 @@ public class SearchButtonLayer extends AbstractWidget {
         super(x, y, 20, 20, Component.nullToEmpty(""));
     }
 
-    private static final Identifier defaultIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/default/search.png");
-    private static final Identifier highlightedIdentifer = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/hover/search.png");
-    private static final Identifier disabledIdentifer = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/locked/search.png");
-    private static final Identifier generatedIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/search.png");
-    private static final Identifier generatedShadowIdentifier = ColorUtil.getColoredIdentifier(generatedIdentifier,0x00003e);
-    private static final Identifier generatedDarkIdentifier = ColorUtil.getColoredIdentifier(generatedIdentifier, 0x00007f);
+    private static final Identifier TEX_DEFAULT = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/default/search.png");
+    private static final Identifier TEX_HIGHLIGHTED = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/hover/search.png");
+    private static final Identifier TEX_DISABLED = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/locked/search.png");
+    private static final Identifier TEX_GEN = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/search.png");
+    private static final Identifier TEX_GEN_SHADOW = ColorUtil.getColoredIdentifier(TEX_GEN, 0x00003e);
+    private static final Identifier TEX_GEN_DARK = ColorUtil.getColoredIdentifier(TEX_GEN, 0x00007f);
 
-    public void drawWidget(GuiGraphicsExtractor context) {
+    public void drawWidget() {
         if (!ButtonLayer.texturedButtons) {
-            UContext.drawButtonOnWidget(this, MapScreen.searchMenuEnabled() && !isHovered(), isHovered());
-            UContext.drawTexture(generatedShadowIdentifier, getX() + 1, getY() + 1, getWidth(), getHeight());
+            UGraphics.drawButtonOnWidget(this, MapScreen.searchMenuEnabled() && !isHovered(), isHovered());
+            UGraphics.drawTexture(TEX_GEN_SHADOW, getX() + 1, getY() + 1, getWidth(), getHeight());
         }
-        UContext.drawTexture(getIdentifier(MapScreen.searchMenuEnabled(), isHovered()), getX(), getY(), getWidth(), getHeight());
+        UGraphics.drawTexture(getIdentifier(MapScreen.searchMenuEnabled(), isHovered()), getX(), getY(), getWidth(), getHeight());
     }
 
     @Override
@@ -42,13 +42,13 @@ public class SearchButtonLayer extends AbstractWidget {
 
     private Identifier getIdentifier(boolean disabled, boolean highlighted) {
         if (!ButtonLayer.texturedButtons) {
-            if (highlighted) return generatedIdentifier;
-            if (disabled) return generatedDarkIdentifier;
-            return generatedIdentifier;
+            if (highlighted) return TEX_GEN;
+            if (disabled) return TEX_GEN_DARK;
+            return TEX_GEN;
         }
-        if (highlighted) return highlightedIdentifer;
-        if (disabled) return disabledIdentifer;
-        return defaultIdentifier;
+        if (highlighted) return TEX_HIGHLIGHTED;
+        if (disabled) return TEX_DISABLED;
+        return TEX_DEFAULT;
     }
 
     @Override
@@ -59,19 +59,19 @@ public class SearchButtonLayer extends AbstractWidget {
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         MapScreen.toggleSearchMenu(!MapScreen.searchMenuEnabled());
         if (MapScreen.searchMenuEnabled()) MapScreen.getInstance().jumpToSearchBox();
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
-        MapScreen.getInstance().jumpToSearchBox(input);
+    public boolean keyPressed(@NonNull KeyEvent event) {
+        MapScreen.getInstance().jumpToSearchBox(event);
         return true;
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 }

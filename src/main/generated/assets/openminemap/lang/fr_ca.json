@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "Général",
-  "omm.config.category.overlays": "Calques",
   "omm.config.category.tile-source": "Source de tuiles",
   "omm.config.gui.exit-without-saving": "Quitter sans sauvegarder",
   "omm.config.gui.next-source": "Source suivante",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "Directions",
   "omm.config.option.hover-names": "Afficher les noms au survol",
   "omm.config.option.players": "Joueurs",
-  "omm.config.option.rcm-uses": "Utilisation du clic droit",
   "omm.config.option.reverse-scroll": "Inverser le défilement",
   "omm.config.option.snap-angle": "Angle d'accrochage",
   "omm.config.option.zoom-strength": "Intensité du zoom",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "Afficher les indicateurs de direction sur toutes les cartes",
   "omm.config.tooltip.hover-names": "Afficher les noms des joueurs au survol de la souris sur les joueurs dans la carte en plein écran",
   "omm.config.tooltip.players": "Afficher les joueurs sur toutes les cartes",
-  "omm.config.tooltip.rcm-uses": "La commande utilisée pour se téléporter via le menu clic droit en plein écran.",
   "omm.config.tooltip.reverse-scroll": "Inverser la molette de défilement.",
   "omm.config.tooltip.snap-angle": "Définir un angle sur lequel s'accrocher via une touche. Utile pour tracer des lignes droites. (Utiliser un angle Minecraft)",
   "omm.config.tooltip.tile-source": "Définir une URL personnalisée pour charger les tuiles. Cliquez pour plus d'informations.",

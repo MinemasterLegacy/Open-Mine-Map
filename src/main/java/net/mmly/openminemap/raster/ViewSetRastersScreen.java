@@ -4,12 +4,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.draw.Justify;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.util.ConfigFile;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
 import net.mmly.openminemap.util.TileUrlFile;
+import org.jspecify.annotations.NonNull;
 
 public class ViewSetRastersScreen extends RasterScreen {
 
@@ -27,7 +28,8 @@ public class ViewSetRastersScreen extends RasterScreen {
 
     @Override
     void populateRasterList() {
-        if (!TileUrlFile.loadFailed) this.addRaster(new RasterLayerWidget(Component.nullToEmpty("Add Overlay"), null, null));
+        if (!TileUrlFile.loadFailed)
+            this.addRaster(new RasterLayerWidget(Component.nullToEmpty("Add Overlay"), null, null));
 
         for (TileUrl url : RasterProvider.getCurrentOverlays().reversed()) {
             if (url.layerType == LayerType.LOCAL_GEN)
@@ -46,16 +48,16 @@ public class ViewSetRastersScreen extends RasterScreen {
         TileUrlFile.saveCustomRastersToFile();
         ConfigFile.writeToFile();
         MapScreen.updateAltScreenMap(this, returnScreen);
-     }
+    }
 
     public void addOpacitySlider(OpacitySlider slider) {
         this.addRenderableWidget(slider);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        super.extractRenderState(context);
-        if (TileUrlFile.loadFailed) UContext.drawJustifiedText(
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        if (TileUrlFile.loadFailed) UGraphics.drawJustifiedText(
                 Component.translatable("omm.error.raster-load-failed").withStyle(ChatFormatting.RED).withStyle(ChatFormatting.ITALIC),
                 Justify.CENTER,
                 width / 2,

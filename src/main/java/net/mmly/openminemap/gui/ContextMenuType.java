@@ -1,6 +1,6 @@
 package net.mmly.openminemap.gui;
 
-public enum RightClickMenuType {
+public enum ContextMenuType {
     HIDDEN(false),
     DEFAULT(false),
     WAYPOINT(true),
@@ -8,9 +8,9 @@ public enum RightClickMenuType {
     SCREEN_WAYPOINT(true),
     SEARCH_LOCATION(true);
 
-    public final boolean isLocationType;
+    public final boolean IS_LOCATION_TYPE;
 
-    RightClickMenuType(boolean isWaypointType) {
-        this.isLocationType = isWaypointType;
+    ContextMenuType(boolean isWaypointType) {
+        this.IS_LOCATION_TYPE = isWaypointType;
     }
 }

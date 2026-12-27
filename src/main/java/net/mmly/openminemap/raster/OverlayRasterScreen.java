@@ -3,6 +3,7 @@ package net.mmly.openminemap.raster;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
 
@@ -11,7 +12,7 @@ public class OverlayRasterScreen extends RasterScreen {
         super(40, updateReturnScreen);
     }
 
-    public static Button confirmButton;
+    private static Button confirmButton;
 
     @Override
     void populateRasterList() {
@@ -25,9 +26,11 @@ public class OverlayRasterScreen extends RasterScreen {
 
     @Override
     protected void init() {
-        confirmButton = Button.builder(Component.nullToEmpty(""),(buttonWidget) -> {
+        confirmButton = Button.builder(Component.nullToEmpty(""), (_) -> {
             RasterProvider.pushOverlayOnTop(getSelectedLayerWidget().raster);
-            Minecraft.getInstance().gui.screen().onClose();
+            if (Minecraft.getInstance().gui.screen() == null)
+                OpenMineMap.LOGGER.error("Unable to close overlay screen: Client screen is null!");
+            else Minecraft.getInstance().gui.screen().onClose();
         }).width(200).build();
         this.addRenderableWidget(confirmButton);
 

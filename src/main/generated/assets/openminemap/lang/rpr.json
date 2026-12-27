@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "Общие",
-  "omm.config.category.overlays": "Слои",
   "omm.config.category.tile-source": "Источник тайлов",
   "omm.config.gui.exit-without-saving": "Выйти без сохранения",
   "omm.config.gui.next-source": "Следующий источник",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "Направления",
   "omm.config.option.hover-names": "Показывать имена при наведении",
   "omm.config.option.players": "Игроки",
-  "omm.config.option.rcm-uses": "Команда ПКМ",
   "omm.config.option.reverse-scroll": "Инвертировать прокрутку",
   "omm.config.option.snap-angle": "Угол привязки",
   "omm.config.option.zoom-strength": "Сила зума",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "Показывать индикаторы направления на всех картах",
   "omm.config.tooltip.hover-names": "Показывать имена игроков при наведении мыши на игроков на полноэкранной карте",
   "omm.config.tooltip.players": "Показывать игроков на всех картах",
-  "omm.config.tooltip.rcm-uses": "Команда, которая будет использоваться для телепортации через контекстное меню в полноэкранном режиме.",
   "omm.config.tooltip.reverse-scroll": "Инвертировать колёсико мыши.",
   "omm.config.tooltip.snap-angle": "Установить угол, к которому можно привязаться с помощью клавиши. Помогает рисовать прямые линии. (Используйте угол Minecraft)",
   "omm.config.tooltip.tile-source": "Установите пользовательский URL для загрузки плиток. Нажмите для получения дополнительной информации.",

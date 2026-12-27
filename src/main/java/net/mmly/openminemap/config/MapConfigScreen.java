@@ -1,6 +1,5 @@
 package net.mmly.openminemap.config;
 
-import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
@@ -8,8 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.enums.ButtonFunction;
-import net.mmly.openminemap.enums.ConfigOptions;
-import net.mmly.openminemap.enums.RepositionType;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.enums.ResizeDirection;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.gui.MapScreen;
@@ -25,14 +23,9 @@ public class MapConfigScreen extends Screen {
     private static ResizeElement leftResize;
     private static ResizeElement compassLeftResize;
     private static ResizeElement compassRightResize;
-    private static RepositionElement repositionElement;
-    private static RepositionElement compassRepositionElement;
     private static ButtonLayer exitButton;
     private static ButtonLayer saveButton;
     private static ButtonLayer resetConfigButton;
-    private static Window window;
-    private static int windowWidth = 640;
-    private static int windowHeight = 480;
 
     protected MapConfigScreen() {
         super(Component.nullToEmpty("OMM Map Config"));
@@ -60,35 +53,30 @@ public class MapConfigScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {}
+    public void extractBackground(@NonNull GuiGraphicsExtractor graphics) {
+    }
 
     public static void saveChanges() {
-        ConfigFile.writeParameter(ConfigOptions.HUD_MAP_X, Integer.toString(HudMap.map.getRenderAreaX()));
-        ConfigFile.writeParameter(ConfigOptions.HUD_MAP_Y, Integer.toString(HudMap.map.getRenderAreaY()));
-        ConfigFile.writeParameter(ConfigOptions.HUD_MAP_WIDTH, Integer.toString(HudMap.map.getRenderAreaWidth()));
-        ConfigFile.writeParameter(ConfigOptions.HUD_MAP_HEIGHT, Integer.toString(HudMap.map.getRenderAreaHeight()));
-        ConfigFile.writeParameter(ConfigOptions.HUD_COMPASS_X, Integer.toString(HudMap.hudCompassX));
-        ConfigFile.writeParameter(ConfigOptions.HUD_COMPASS_Y, Integer.toString(HudMap.hudCompassY));
-        ConfigFile.writeParameter(ConfigOptions.HUD_COMPASS_WIDTH, Integer.toString(HudMap.hudCompassWidth));
+        ConfigFile.writeParameter(ConfigOption.HUD_MAP_X, Integer.toString(HudMap.map.getRenderAreaX()));
+        ConfigFile.writeParameter(ConfigOption.HUD_MAP_Y, Integer.toString(HudMap.map.getRenderAreaY()));
+        ConfigFile.writeParameter(ConfigOption.HUD_MAP_WIDTH, Integer.toString(HudMap.map.getRenderAreaWidth()));
+        ConfigFile.writeParameter(ConfigOption.HUD_MAP_HEIGHT, Integer.toString(HudMap.map.getRenderAreaHeight()));
+        ConfigFile.writeParameter(ConfigOption.HUD_COMPASS_X, Integer.toString(HudMap.hudCompassX));
+        ConfigFile.writeParameter(ConfigOption.HUD_COMPASS_Y, Integer.toString(HudMap.hudCompassY));
+        ConfigFile.writeParameter(ConfigOption.HUD_COMPASS_WIDTH, Integer.toString(HudMap.hudCompassWidth));
         ConfigFile.writeToFile();
     }
 
     public static void revertChanges() {
         HudMap.map.setRenderPositionAndSize(
-                ConfigOptions.HUD_MAP_X.getAsInt(),
-                ConfigOptions.HUD_MAP_Y.getAsInt(),
-                ConfigOptions.HUD_MAP_WIDTH.getAsInt(),
-                ConfigOptions.HUD_MAP_HEIGHT.getAsInt()
+                ConfigOption.HUD_MAP_X.getAsInt(),
+                ConfigOption.HUD_MAP_Y.getAsInt(),
+                ConfigOption.HUD_MAP_WIDTH.getAsInt(),
+                ConfigOption.HUD_MAP_HEIGHT.getAsInt()
         );
-        HudMap.hudCompassX = ConfigOptions.HUD_COMPASS_X.getAsInt();
-        HudMap.hudCompassY = ConfigOptions.HUD_COMPASS_Y.getAsInt();
-        HudMap.hudCompassWidth = ConfigOptions.HUD_COMPASS_WIDTH.getAsInt();
-    }
-
-    private void updateScreenDims() {
-        window = Minecraft.getInstance().getWindow();
-        windowWidth = window.getGuiScaledWidth();
-        windowHeight = window.getGuiScaledHeight();
+        HudMap.hudCompassX = ConfigOption.HUD_COMPASS_X.getAsInt();
+        HudMap.hudCompassY = ConfigOption.HUD_COMPASS_Y.getAsInt();
+        HudMap.hudCompassWidth = ConfigOption.HUD_COMPASS_WIDTH.getAsInt();
     }
 
     @Override
@@ -97,7 +85,6 @@ public class MapConfigScreen extends Screen {
 
         if (!HudMap.hudEnabled) HudMap.toggleEnabled();
         if (!HudMap.renderHud) HudMap.toggleRendering();
-        updateScreenDims();
 
         saveButton = new ButtonLayer(ButtonFunction.CHECKMARK);
         saveButton.setTooltip(Tooltip.create(Component.translatable("omm.config.gui.save-and-exit")));
@@ -107,16 +94,16 @@ public class MapConfigScreen extends Screen {
         exitButton.setTooltip(Tooltip.create(Component.translatable("omm.config.gui.exit-without-saving")));
         this.addRenderableWidget(exitButton);
 
-        resetConfigButton = new ButtonLayer(ButtonFunction.RESETCONFIG);
+        resetConfigButton = new ButtonLayer(ButtonFunction.RESET_CONFIG);
         resetConfigButton.setTooltip(Tooltip.create(Component.translatable("omm.config.gui.reset-to-default")));
         this.addRenderableWidget(resetConfigButton);
 
-        rightResize = new ResizeElement(0, 0, ResizeDirection.RIGHT_MAP);
-        leftResize = new ResizeElement(0, 0, ResizeDirection.LEFT_MAP);
-        downResize = new ResizeElement(0, 0, ResizeDirection.DOWN_MAP);
-        upResize = new ResizeElement(0, 0, ResizeDirection.UP_MAP);
-        compassLeftResize = new ResizeElement(0, 0, ResizeDirection.LEFT_COMPASS);
-        compassRightResize = new ResizeElement(0, 0, ResizeDirection.RIGHT_COMPASS);
+        rightResize = new ResizeElement(ResizeDirection.RIGHT_MAP);
+        leftResize = new ResizeElement(ResizeDirection.LEFT_MAP);
+        downResize = new ResizeElement(ResizeDirection.DOWN_MAP);
+        upResize = new ResizeElement(ResizeDirection.UP_MAP);
+        compassLeftResize = new ResizeElement(ResizeDirection.LEFT_COMPASS);
+        compassRightResize = new ResizeElement(ResizeDirection.RIGHT_COMPASS);
         updateResizePos();
 
         this.addRenderableWidget(rightResize);
@@ -128,33 +115,28 @@ public class MapConfigScreen extends Screen {
             this.addRenderableWidget(compassRightResize);
         }
 
-        repositionElement = new RepositionElement(RepositionType.MAP);
-        compassRepositionElement = new RepositionElement(RepositionType.COMPASS);
-        this.addRenderableWidget(repositionElement);
-        if (HudMap.showCompass) this.addRenderableWidget(compassRepositionElement);
+        this.addRenderableWidget(new RepositionElement(RepositionElement.TYPE_MAP));
+        if (HudMap.showCompass) this.addRenderableWidget(new RepositionElement(RepositionElement.TYPE_COMPASS));
 
     }
 
     @Override
-    public void extractRenderState(@NonNull GuiGraphicsExtractor context) {
-        HudMap.getInstance().extractRenderState(context);
-        saveButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10));
-        exitButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10 + 24));
-        resetConfigButton.setPosition((windowWidth / 2 - 10), (windowHeight / 2 - 10 - 24));
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        HudMap.getInstance().extractRenderState(graphics);
+        saveButton.setPosition((graphics.guiWidth() / 2 - 10), (graphics.guiHeight() / 2 - 10));
+        exitButton.setPosition((graphics.guiWidth() / 2 - 10), (graphics.guiHeight() / 2 - 10 + 24));
+        resetConfigButton.setPosition((graphics.guiWidth() / 2 - 10), (graphics.guiHeight() / 2 - 10 - 24));
 
-        super.extractRenderState(context);
-        updateScreenDims();
-        //Blue rectangle overlay
-        //context.fill(HudMap.hudMapX, HudMap.hudMapY, HudMap.hudMapX2, HudMap.hudMapY2, 0xFFCEE1E4);
+        super.extractRenderState(graphics);
 
-        rightResize.drawWidget(context);
-        leftResize.drawWidget(context);
-        upResize.drawWidget(context);
-        downResize.drawWidget(context);
+        rightResize.drawWidget(graphics);
+        leftResize.drawWidget(graphics);
+        upResize.drawWidget(graphics);
+        downResize.drawWidget(graphics);
 
         if (!HudMap.showCompass) return;
-        compassLeftResize.drawWidget(context);
-        compassRightResize.drawWidget(context);
+        compassLeftResize.drawWidget(graphics);
+        compassRightResize.drawWidget(graphics);
     }
 
     @Override

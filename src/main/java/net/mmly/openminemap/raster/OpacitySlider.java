@@ -4,7 +4,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.mmly.openminemap.OpenMineMapClient;
 import net.mmly.openminemap.util.RasterProvider;
+import org.jspecify.annotations.NonNull;
 
 public class OpacitySlider extends AbstractSliderButton {
 
@@ -48,19 +50,19 @@ public class OpacitySlider extends AbstractSliderButton {
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         mouseDown = true;
     }
 
     @Override
-    public void onRelease(MouseButtonEvent click) {
+    public void onRelease(@NonNull MouseButtonEvent event) {
         mouseDown = false;
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
-        super.extractWidgetRenderState(context);
-        if (mouseDown) super.onDrag(null, context.mouseX() - recordedMouseX, 0);
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractWidgetRenderState(graphics);
+        if (mouseDown) super.onDrag(OpenMineMapClient.NULL_EVENT, graphics.mouseX() - recordedMouseX, 0);
         //if (mouseDown) super.onDrag(mouseX, mouseY, mouseX - recordedMouseX, 0);
     }
 }

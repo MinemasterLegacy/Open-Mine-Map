@@ -4,27 +4,25 @@ import net.mmly.openminemap.util.TileUrl;
 
 public class RequestableTile {
 
-    public int x;
-    public int y;
-    public int zoom;
-    public int proximityScore; //the lower the score, the closer the tile is to the center and the more it should be prioritised
-    public TileUrl raster;
+    public final int x;
+    public final int y;
+    public final int zoom;
+    public final int proximityScore; //the lower the score, the closer the tile is to the center and the more it should be prioritized
+    public final TileUrl raster;
 
     public RequestableTile(int x, int y, int tileZoom, int proximityScore, TileUrl raster) {
+        if (tileZoom > 18) {
+            int scaleFactor = (int) Math.pow(2, tileZoom - 18);
+            x /= scaleFactor;
+            y /= scaleFactor;
+            tileZoom = 18;
+        }
+
         this.x = x;
         this.y = y;
         this.zoom = tileZoom;
         this.proximityScore = proximityScore;
         this.raster = raster;
-        clampToZoom18();
-    }
-
-    private void clampToZoom18() {
-        if (zoom <= 18) return;
-        int scaleFactor = (int) Math.pow(2, zoom - 18);
-        x /= scaleFactor;
-        y /= scaleFactor;
-        zoom = 18;
     }
 
     public boolean sameTileAs(RequestableTile tile) {

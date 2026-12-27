@@ -3,11 +3,9 @@ package net.mmly.openminemap.gui;
 import com.mojang.blaze3d.Blaze3D;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
-import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -19,9 +17,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.config.ConfigScreen;
 import net.mmly.openminemap.config.MapConfigScreen;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.enums.ButtonFunction;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.event.KeyInputHandler;
 import net.mmly.openminemap.http.MapType;
 import net.mmly.openminemap.map.PlayerAttributes;
@@ -35,11 +33,16 @@ import net.mmly.openminemap.raster.ViewSetRastersScreen;
 import net.mmly.openminemap.search.*;
 import net.mmly.openminemap.util.*;
 import net.mmly.openminemap.waypoint.WaypointScreen;
+import org.jspecify.annotations.NonNull;
 
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.function.BooleanSupplier;
+
+import static net.mmly.openminemap.gui.AttributionLayer.LINE_HEIGHT;
+import static net.mmly.openminemap.gui.ButtonLayer.BUTTON_MARGIN;
+import static net.mmly.openminemap.gui.ButtonLayer.BUTTON_SIZE;
 
 public class MapScreen extends Screen implements HudElement { //Screen object that represents the fullscreen map
     public MapScreen() {
@@ -48,25 +51,11 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         instance = this;
     }
 
-    public static int windowScaledHeight;
-    public static int windowScaledWidth;
-    //width range: 320 - 640
-
-    private static final int BUTTON_SIZE = 20;
-    private static final int BUTTON_MARGIN = 4;
-    private static final int LINE_HEIGHT = 16;
-    private static final String MAX_LENGTH_COORDINATE_STRING = "-99.99999°, -999.99999°";
-    private static int attributionOffset = 0;
     private static final int[][] buttonPositions = new int[2][10];
-    // modifiers used to offset the map so it can be moved relative to the screen
-    // these modifiers should be scaled when the screen is zoomed in or zoomed out
-    // Ex: zoom 0, range -128 - 127 | zoom 1, range -256 - 255 | zoom 2, range -512 - 511 | etc.
-
     private static final LinkedHashMap<ButtonFunction, ButtonLayer> buttonCenterShelf = new LinkedHashMap<>();
     private static final LinkedHashMap<ButtonFunction, ButtonLayer> buttonLeftShelf = new LinkedHashMap<>();
-    //private static final LinkedHashMap<ButtonFunction, ButtonLayer> buttonRightShelf = new LinkedHashMap<>();
 
-    private static RightClickMenu rightClickLayer;
+    private static ContextMenu rightClickLayer;
     private static AttributionLayer attributionLayer;
     private static WikiLinkLayer bugReportLayer;
     private static CoordinateInfoLayer coordinateInfoLayer;
@@ -75,19 +64,19 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     private static SearchButtonLayer searchButtonLayer;
     private static SearchBoxLayer searchBoxLayer;
     private static NetworkStatusLayer networkStatusLayer;
-    public static SearchResultLayer[] searchResultLayers = new SearchResultLayer[SearchBoxLayer.MAX_RESULTS];
+    public static final SearchResultLayer[] searchResultLayers = new SearchResultLayer[SearchBoxLayer.MAX_RESULTS];
     private static PinnedWaypointsLayer pinnedWaypointsLayer;
 
-    static MapScreen instance;
+    private static MapScreen instance;
     public static final OmmMap map = new OmmMap(
             0,
             0,
             640,
             480,
-            ConfigOptions._FS_LAST_ZOOM.getAsDouble(),
-            ConfigOptions._FS_LAST_X.getAsDouble(),
-            ConfigOptions._FS_LAST_Y.getAsDouble(),
-            ConfigOptions._FS_LAST_TILE_SIZE.getAsInt()
+            ConfigOption._FS_LAST_ZOOM.getAsDouble(),
+            ConfigOption._FS_LAST_X.getAsDouble(),
+            ConfigOption._FS_LAST_Y.getAsDouble(),
+            ConfigOption._FS_LAST_TILE_SIZE.getAsInt()
     );
     private static final LinkedList<Notification> notifications = new LinkedList<>();
 
@@ -114,7 +103,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     private int getMapboxAttributionSize() {
-        int scale = (int) Math.round(minecraft.getWindow().getGuiScale() * 2);
+        int scale = minecraft.getWindow().getGuiScale() * 2;
         if (scale > 20) return 1;
         return (int) Math.ceil(30.0 / scale) * 2;
     }
@@ -123,6 +112,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         return plainTextColor;
     }
 
+    @SuppressWarnings("unused")
     public static int getSemiLightTextColor() {
         return semiLightTextColor;
     }
@@ -141,7 +131,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     public static void followPlayer(boolean follow) {
-        map.setFollowPlayer(follow);
+        if (PlayerAttributes.positionIsValid()) map.setFollowPlayer(follow);
     }
 
     public static MapScreen getInstance() {
@@ -150,7 +140,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
 
     @Override
     public void onClose() {
-        RightClickMenu.disableMenu();
+        ContextMenu.disableMenu();
         writeParameters();
         ConfigFile.writeToFile();
         this.minecraft.gui.setScreen(null);
@@ -158,16 +148,10 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     public static void writeParameters() {
-        ConfigOptions._FS_LAST_ZOOM.write(Double.toString(map.getZoom()));
-        ConfigOptions._FS_LAST_X.write(Double.toString(map.getMapCenterX()));
-        ConfigOptions._FS_LAST_Y.write(Double.toString(map.getMapCenterY()));
-        ConfigOptions._FS_LAST_TILE_SIZE.write(Integer.toString(map.getTileSize()));
-    }
-
-    private void updateScreenDims() {
-        windowScaledHeight = minecraft.getWindow().getGuiScaledHeight();
-        windowScaledWidth = minecraft.getWindow().getGuiScaledWidth();
-        map.setRenderSize(windowScaledWidth, windowScaledHeight);
+        ConfigOption._FS_LAST_ZOOM.write(Double.toString(map.getZoom()));
+        ConfigOption._FS_LAST_X.write(Double.toString(map.getMapCenterX()));
+        ConfigOption._FS_LAST_Y.write(Double.toString(map.getMapCenterY()));
+        ConfigOption._FS_LAST_TILE_SIZE.write(Integer.toString(map.getTileSize()));
     }
 
     static protected void zoomIn() {
@@ -184,50 +168,43 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
 
     public static void openLinkScreen(String link, Screen returnScreen, boolean toggleAltScreenMap) {
         Minecraft.getInstance().gui.setScreen(
-                new ConfirmLinkScreen(new BooleanConsumer() {
-                    @Override
-                    public void accept(boolean b) {
-                        if(b) {
-                            Blaze3D.openUri(URI.create(link));
-                        }
-                        Minecraft.getInstance().gui.setScreen(returnScreen);
+                new ConfirmLinkScreen(b -> {
+                    if (b) {
+                        Blaze3D.openUri(URI.create(link));
                     }
-
+                    Minecraft.getInstance().gui.setScreen(returnScreen);
                 }, URI.create(link), true)
 
         );
         if (toggleAltScreenMap) toggleAltScreenMap(true);
     }
 
-    public static NamedLocation getRightClickMenuLocation() {return rightClickLayer.selectedLocation;}
-
-
-    public static Waypoint getSelectedPinnedWaypoint() {
-        return pinnedWaypointsLayer.getSelectedWaypoint();
+    public static NamedLocation getRightClickMenuLocation() {
+        return rightClickLayer.selectedLocation;
     }
 
     private static void onLeftClick() {
-        RightClickMenu.disableMenu();
+        ContextMenu.disableMenu();
         searchBoxLayer.setFocused(false);
-        //toggleSearchMenu(false);
     }
 
     private static void onRightClick() {
-        if (!map.mouseIsOutOfBounds()) { //checks if mouse is positioned on the map (this variable will be "-.-" if it isn't)
-            if (map.getHoveredWaypoint() != null) RightClickMenu.enableMenu(RightClickMenuType.WAYPOINT, map.getMouseX(), map.getMouseY(), map.getHoveredWaypoint());
-            else if (map.getHoveredSearchResult() != null) RightClickMenu.enableMenu(RightClickMenuType.SEARCH_LOCATION, map.getMouseX(), map.getMouseY(), map.getHoveredSearchResult().asLocation());
-            else RightClickMenu.enableMenu(RightClickMenuType.DEFAULT, map.getMouseX(), map.getMouseY(), null);
+        if (map.mouseInBounds()) { //checks if mouse is positioned on the map (this variable will be "-.-" if it isn't)
+            if (map.getHoveredWaypoint() != null)
+                ContextMenu.enableMenu(ContextMenuType.WAYPOINT, map.getMouseX(), map.getMouseY(), map.getHoveredWaypoint());
+            else if (map.getHoveredSearchResult() != null)
+                ContextMenu.enableMenu(ContextMenuType.SEARCH_LOCATION, map.getMouseX(), map.getMouseY(), map.getHoveredSearchResult().asLocation());
+            else ContextMenu.enableMenu(ContextMenuType.DEFAULT, map.getMouseX(), map.getMouseY(), null);
         } else {
-            RightClickMenu.disableMenu();
+            ContextMenu.disableMenu();
         }
-        //toggleSearchMenu(false);
     }
 
     public static void toggleSearchMenu(boolean toggle) {
         pinnedWaypointsLayer.setVisible(!toggle);
         searchBoxLayer.setVisible(toggle);
         if (toggle) {
-            RightClickMenu.disableMenu();
+            ContextMenu.disableMenu();
             MapScreen.getInstance().setFocused(searchBoxLayer);
             searchBoxLayer.recalculateResults();
             MapScreen.getInstance().jumpToSearchBox();
@@ -241,10 +218,12 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     public static boolean searchMenuEnabled() {
         return searchBoxLayer.isVisible();
     }
+
     public void jumpToSearchBox() {
         setFocused(searchBoxLayer);
         SearchBoxLayer.resetScroll();
     }
+
     public void jumpToBestOption() {
         for (SearchResultLayer layer : searchResultLayers) {
             if (layer.isOption(SearchResultType.SEARCH) || layer.isOption(SearchResultType.COORDINATES) || layer.isHistoric()) {
@@ -256,24 +235,24 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     public void jumpToSearchBox(KeyEvent input) {
-         jumpToSearchBox();
-         searchBoxLayer.keyPressed(input);
+        jumpToSearchBox();
+        searchBoxLayer.keyPressed(input);
     }
 
     private static boolean blockZoomOnZoom() {
-        return RightClickMenu.getDisplayType() != RightClickMenuType.HIDDEN;
+        return ContextMenu.getDisplayType() != ContextMenuType.HIDDEN;
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
         map.setMouseDown(false);
-        return super.mouseReleased(click);
+        return super.mouseReleased(event);
     }
 
     private BooleanSupplier getDisableConditionOf(ButtonFunction f) {
         return switch (f) {
-            case ZOOMIN -> () -> map.getZoom() >= map.getMaxZoom();
-            case ZOOMOUT -> () -> map.getZoom() <= 0;
+            case ZOOM_IN -> () -> map.getZoom() >= map.getMaxZoom();
+            case ZOOM_OUT -> () -> map.getZoom() <= 0;
             case FOLLOW -> () -> !PlayerAttributes.positionIsValid() || map.followingPlayer();
             case null, default -> null;
         };
@@ -284,23 +263,25 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         map.initFields();
         toggleAltScreenMap(false);
 
-        rightClickLayer = new RightClickMenu(this.font);
+        rightClickLayer = new ContextMenu();
         this.addRenderableWidget(rightClickLayer);
 
-        ButtonFunction[] shelfFunctions = ButtonFunction.getCenterShelf();
-        for (ButtonFunction function : shelfFunctions) {
+        int windowScaledWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        int windowScaledHeight = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+
+        for (ButtonFunction function : ButtonFunction.getCenterShelfFunctions()) {
             buttonCenterShelf.put(function, new ButtonLayer(0, 0, function, getDisableConditionOf(function)));
             this.addRenderableWidget(buttonCenterShelf.get(function));
         }
 
-        shelfFunctions = ButtonFunction.getLeftShelf();
-        for (ButtonFunction function : shelfFunctions) {
+        for (ButtonFunction function : ButtonFunction.getLeftShelfFunctions()) {
             buttonLeftShelf.put(function, new ButtonLayer(0, 0, function, getDisableConditionOf(function)));
             this.addRenderableWidget(buttonLeftShelf.get(function));
         }
 
         toggleClaimRenderingButtonLayer = new ToggleButtonLayer(windowScaledWidth - 50, windowScaledHeight - 57, ToggleButtonLayer.Type.CLAIM_RENDERING);
-        if (ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF)) this.addRenderableWidget(toggleClaimRenderingButtonLayer);
+        if (ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF))
+            this.addRenderableWidget(toggleClaimRenderingButtonLayer);
 
         toggleHudMapButtonLayer = new ToggleButtonLayer(windowScaledWidth - 25, windowScaledHeight - 57, ToggleButtonLayer.Type.TOGGLE_HUDMAP);
         this.addRenderableWidget(toggleHudMapButtonLayer);
@@ -310,7 +291,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
             this.addRenderableWidget(searchResultLayers[i]);
         }
 
-        networkStatusLayer = new NetworkStatusLayer(0, 0);
+        networkStatusLayer = new NetworkStatusLayer();
         this.addRenderableWidget(networkStatusLayer);
 
         searchButtonLayer = new SearchButtonLayer(3, 3);
@@ -327,7 +308,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
 
         TileManager.initializeConfigParameters();
 
-        pinnedWaypointsLayer = new PinnedWaypointsLayer(0, 26, 20, 2, this.font);
+        pinnedWaypointsLayer = new PinnedWaypointsLayer();
         this.addRenderableWidget(pinnedWaypointsLayer);
 
         this.addRenderableWidget(map); //added last so it's checked last for clicking
@@ -344,51 +325,51 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         toggleSearchMenu(false);
     }
 
-    private static void drawButtons(GuiGraphicsExtractor context) {
+    private static void drawButtons() {
         for (ButtonFunction function : buttonCenterShelf.keySet()) {
-            buttonCenterShelf.get(function).drawWidget(context);
+            buttonCenterShelf.get(function).drawWidget();
         }
         for (ButtonFunction function : buttonLeftShelf.keySet()) {
-            buttonLeftShelf.get(function).drawWidget(context);
+            buttonLeftShelf.get(function).drawWidget();
         }
     }
 
-    private static void updateWidgetPositions(Font textRenderer) {
-        attributionLayer.updatePositionAndDimensions(coordinateInfoLayer.getWidth() + 3, windowScaledWidth, windowScaledHeight);
+    private static void updateWidgetPositions(@NonNull GuiGraphicsExtractor graphics) {
+        attributionLayer.updatePositionAndDimensions(coordinateInfoLayer.getWidth() + 3, graphics.guiWidth(), graphics.guiHeight());
         //if attribution would overlay the coordinate display
         //coordinate sample is meant to simulate the longest possible case so movement doesn't occur when the mouse is moved
 
         int buttonShelfWidth = (BUTTON_SIZE * buttonCenterShelf.size()) + (BUTTON_MARGIN * (buttonCenterShelf.size() - 1));
-        int buttonX = (int) ((float) (windowScaledWidth - buttonShelfWidth) / 2);
-        int buttonY = windowScaledHeight - BUTTON_SIZE - BUTTON_MARGIN - attributionLayer.getHeight();
-        if (coordinateInfoLayer.getRight() >= (windowScaledWidth / 2) - (buttonShelfWidth / 2)) {
+        int buttonX = (int) ((float) (graphics.guiWidth() - buttonShelfWidth) / 2);
+        int buttonY = graphics.guiHeight() - BUTTON_SIZE - BUTTON_MARGIN - attributionLayer.getHeight();
+        if (coordinateInfoLayer.getRight() >= (graphics.guiWidth() / 2) - (buttonShelfWidth / 2)) {
             buttonY = Math.min(buttonY, coordinateInfoLayer.getY() - BUTTON_MARGIN - BUTTON_SIZE);
         }
 
         //calculate button positions
         for (ButtonFunction function : buttonCenterShelf.keySet()) {
-            buttonPositions[0][function.id] = buttonX;
-            buttonPositions[1][function.id] = buttonY;
+            buttonPositions[0][function.ID] = buttonX;
+            buttonPositions[1][function.ID] = buttonY;
             buttonX += BUTTON_SIZE + BUTTON_MARGIN;
         }
 
         //Set positions of elements
         for (ButtonFunction function : buttonCenterShelf.keySet()) { //update button positions (in case screen size has changed)
-            buttonCenterShelf.get(function).setPosition(buttonPositions[0][function.id], buttonPositions[1][function.id]);
+            buttonCenterShelf.get(function).setPosition(buttonPositions[0][function.ID], buttonPositions[1][function.ID]);
         }
 
         int i = 0;
         for (ButtonFunction function : buttonLeftShelf.keySet()) {
             buttonLeftShelf.get(function).setPosition(
                     BUTTON_MARGIN + (i * (BUTTON_SIZE + BUTTON_MARGIN)),
-                    windowScaledHeight - BUTTON_SIZE - BUTTON_MARGIN - coordinateInfoLayer.getHeight()
+                    graphics.guiHeight() - BUTTON_SIZE - BUTTON_MARGIN - coordinateInfoLayer.getHeight()
             );
             i++;
         }
 
-        bugReportLayer.setPosition(windowScaledWidth - bugReportLayer.getWidth(), attributionLayer.getY() - LINE_HEIGHT);
-        toggleHudMapButtonLayer.setPosition(windowScaledWidth - (BUTTON_MARGIN + BUTTON_SIZE), bugReportLayer.getY() - BUTTON_SIZE - BUTTON_MARGIN);
-        toggleClaimRenderingButtonLayer.setPosition(windowScaledWidth - 2 * (BUTTON_MARGIN + BUTTON_SIZE), bugReportLayer.getY() - BUTTON_SIZE - BUTTON_MARGIN);
+        bugReportLayer.setPosition(graphics.guiWidth() - bugReportLayer.getWidth(), attributionLayer.getY() - LINE_HEIGHT);
+        toggleHudMapButtonLayer.setPosition(graphics.guiWidth() - (BUTTON_MARGIN + BUTTON_SIZE), bugReportLayer.getY() - BUTTON_SIZE - BUTTON_MARGIN);
+        toggleClaimRenderingButtonLayer.setPosition(graphics.guiWidth() - 2 * (BUTTON_MARGIN + BUTTON_SIZE), bugReportLayer.getY() - BUTTON_SIZE - BUTTON_MARGIN);
 
         if (networkStatusLayer.shouldBeVisible()) networkStatusLayer.setX(instance.width - 26);
         else networkStatusLayer.setX(-100);
@@ -484,20 +465,22 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     private static boolean screenAlwaysHasAltMap(Screen screen) {
-        if (screen instanceof ChatScreen) return true;
-        if (screen instanceof ConfirmLinkScreen) return true;
-        if (screen instanceof WaypointScreen) return true;
-        return false;
+        return (
+                screen instanceof ChatScreen ||
+                        screen instanceof ConfirmLinkScreen ||
+                        screen instanceof WaypointScreen
+        );
     }
 
     private static boolean screenCanHaveAltMap(Screen screen) {
-        if (screen instanceof ConfigScreen) return true;
-        if (screen instanceof RasterScreen) return true;
-        if (screen instanceof CreateRasterScreen) return true;
-        if (screen instanceof RasterWarningScreen) return true;
-        if (screen instanceof ViewSetRastersScreen) return true;
-        if (screen instanceof MapConfigScreen) return true; //hard coded to not render, necessary to preserve configScreen render state
-        return false;
+        return (
+                screen instanceof ConfigScreen ||
+                        screen instanceof RasterScreen ||
+                        screen instanceof CreateRasterScreen ||
+                        screen instanceof RasterWarningScreen ||
+                        screen instanceof ViewSetRastersScreen ||
+                        screen instanceof MapConfigScreen
+        );
     }
 
     private static void toggleAltScreenMap(boolean state) {
@@ -507,8 +490,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         if (state) {
             hudWasHidden = Minecraft.getInstance().gui.hud.isHidden();
             setHudHidden(true);
-        }
-        else setHudHidden(hudWasHidden);
+        } else setHudHidden(hudWasHidden);
     }
 
     private static void setHudHidden(boolean hidden) {
@@ -522,7 +504,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         if (notifications.size() > 10) notifications.removeLast();
     }
 
-    private void purgeNotifiations() {
+    private void purgeNotifications() {
         int i = 0;
         while (i < notifications.size()) {
             if (notifications.get(i).timeToExpirationMs() < 0) {
@@ -533,23 +515,22 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         }
     }
 
-    private void drawNotificationText(GuiGraphicsExtractor context) {
+    private void drawNotificationText(@NonNull GuiGraphicsExtractor graphics) {
         if (notifications.isEmpty()) return;
-        int maxY = buttonPositions[1][0] - 13; //top of button row
-        int yPos = maxY;
+        int yPos = buttonPositions[1][0] - BUTTON_MARGIN - 9;
         for (Notification notification : notifications) {
-            Component text = notification.text;
+            Component text = notification.getText();
             int textWidth = font.width(text);
-            int centerX = windowScaledWidth / 2;
+            int centerX = graphics.guiWidth() / 2;
             float alphaPercent = Math.clamp((float) notification.timeToExpirationMs() / 1000, 0, 1);
-            context.fill(
+            graphics.fill(
                     centerX - (textWidth / 2) - 3,
                     yPos - 3,
                     centerX + (textWidth / 2) + 3,
                     yPos + 1 + font.lineHeight,
                     ColorUtil.setAlpha((int) (alphaPercent * ColorUtil.decompose(backingColor)[0]), backingColor)
             );
-            if (alphaPercent > 0.02) context.text( //under 0.02 makes it draw the text fully opaque for some reason
+            if (alphaPercent > 0.02) graphics.text( //under 0.02 makes it draw the text fully opaque for some reason
                     font,
                     text,
                     centerX - (textWidth / 2),
@@ -561,12 +542,12 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) { //called every frame
-        UContext.setContext(context);
-        super.extractRenderState(context);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) { //called every frame
+        UGraphics.setGraphics(graphics);
+        super.extractRenderState(graphics);
 
         if (chatToBeOpened) {
-            if (minecraft.computeChatAbilities().canSendCommands()) { //copied from minecraftclient
+            if (minecraft.computeChatAbilities().canSendCommands()) { //copied from minecraft class
                 minecraft.gui.setScreen(new ChatScreen("", false));
                 toggleAltScreenMap(true);
                 chatIsOpened = true;
@@ -576,75 +557,74 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
 
         MapScreen.map.updateTimeRelatedVars();
 
-        updateScreenDims(); //update screen dimension variables in case window has been resized
-        PlayerAttributes.updatePlayerAttributes(minecraft);
+        PlayerAttributes.updatePlayerAttributes();
         if (textIsRainbow) setPlainTextColor(ColorUtil.getCurrentRainbowColor(), false);
 
-        updateWidgetPositions(font); //update the positions of button and text field widgets in case window has been resized
+        updateWidgetPositions(graphics); //update the positions of button and text field widgets in case window has been resized
 
         map.setArtificialZoom(TileManager.doArtificialZoom);
         map.setMouseZoomStrength(TileManager.mouseZoomStrength);
-        map.renderMap(context, MapType.FULLSCREEN);
+        map.renderMap(graphics, MapType.FULLSCREEN);
 
-        if (searchElementsFocused() && !map.mouseIsDown() && searchMenuEnabled()) semiTransparentUi = true;
-        else semiTransparentUi = false;
-        drawButtons(context);
+        semiTransparentUi = searchElementsFocused() && !map.mouseIsDown() && searchMenuEnabled();
+        drawButtons();
 
-        toggleHudMapButtonLayer.draw(context);
-        if (ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF)) toggleClaimRenderingButtonLayer.draw(context);
+        toggleHudMapButtonLayer.draw();
+        if (ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF))
+            toggleClaimRenderingButtonLayer.draw();
 
         //draws the Mouse and player coordinates text fields
         coordinateInfoLayer.drawWidget(height);
 
         // -28 is for left shelf buttons
-        // -23 on searchboxlayer is for the search box
-        pinnedWaypointsLayer.setRoundedHeight(windowScaledHeight - coordinateInfoLayer.getHeight() - 28 - attributionOffset - pinnedWaypointsLayer.getY() - (int) (RasterProvider.doMapboxAttribution() ? getMapboxAttributionSize() * 1.5 : 0));
-        SearchBoxLayer.setMaxDisplayedResults(windowScaledHeight - 32 - 28 - attributionOffset - 23 - (int) (RasterProvider.doMapboxAttribution() ? getMapboxAttributionSize() * 1.5 : 0));
-        purgeNotifiations();
-        drawNotificationText(context);
+        // -23 on search box layer is for the search box
+        pinnedWaypointsLayer.setRoundedHeight(graphics.guiHeight() - coordinateInfoLayer.getHeight() - 28 - pinnedWaypointsLayer.getY() - (int) (RasterProvider.doMapboxAttribution() ? getMapboxAttributionSize() * 1.5 : 0));
+        SearchBoxLayer.setMaxDisplayedResults(graphics.guiHeight() - 32 - 28 - 23 - (int) (RasterProvider.doMapboxAttribution() ? getMapboxAttributionSize() * 1.5 : 0));
+        purgeNotifications();
+        drawNotificationText(graphics);
 
-        if (ConfigOptions.__SHOW_MEMORY_CACHE_SIZE.getAsBoolean()) {
+        if (ConfigOption.__SHOW_MEMORY_CACHE_SIZE.getAsBoolean()) {
             Component text = Component.literal(TileLoader.getStylizedCacheSize()).withStyle(ChatFormatting.BOLD);
             int width = font.width(text);
-            UContext.fillAndDrawText(text, (windowScaledWidth / 2) - (width / 2) - 3, 0, 3, 3, backingColor, plainTextColor, false);
+            UGraphics.fillAndDrawText(text, (graphics.guiWidth() / 2) - (width / 2) - 3, 0, 3, 3, backingColor, plainTextColor, false);
         }
 
-        if (altKeyPressed && ConfigOptions.__ALT_INFO_TOOLTIP.getAsBoolean()) {
-            context.setComponentTooltipForNextFrame(font, map.getAtTooltipList(), context.mouseX(), context.mouseY());
-            context.requestCursor(CursorTypes.CROSSHAIR);
+        if (altKeyPressed && ConfigOption.__ALT_INFO_TOOLTIP.getAsBoolean()) {
+            graphics.setComponentTooltipForNextFrame(font, map.getAtTooltipList(), graphics.mouseX(), graphics.mouseY());
+            graphics.requestCursor(CursorTypes.CROSSHAIR);
         }
 
         //draws the attribution and report bug text fields
-        attributionLayer.drawWidget(context, this.font);
-        bugReportLayer.drawWidget(context, this.font);
+        attributionLayer.drawWidget(graphics, this.font);
+        bugReportLayer.drawWidget(graphics, this.font);
 
-        networkStatusLayer.drawWidget(context);
+        networkStatusLayer.drawWidget();
 
         //draws the right click menu
-        rightClickLayer.drawWidget(context, this.font);
+        rightClickLayer.drawWidget(graphics);
 
-        pinnedWaypointsLayer.drawWidget(context);
+        pinnedWaypointsLayer.drawWidget(graphics);
 
         for (SearchResultLayer layer : searchResultLayers) {
-            layer.drawWidget(context, font);
+            layer.drawWidget(graphics, font);
         }
-        searchButtonLayer.drawWidget(context);
-        searchBoxLayer.drawWidget(context);
+        searchButtonLayer.drawWidget();
+        searchBoxLayer.drawWidget(graphics);
 
         if (RasterProvider.doMapboxAttribution()) {
-            // 1.75x space for mapbox logo
+            // 1.75x space for Mapbox logo
             int size = getMapboxAttributionSize(); //pixel size for attribution asset
             int margin = size / 4;
             int yPos = coordinateInfoLayer.getY() - BUTTON_SIZE - 2 * BUTTON_MARGIN - size - 2 * margin;
 
-            UContext.fillZone(
+            UGraphics.fillZone(
                     0,
                     yPos,
                     size * 4 + margin * 2,
                     size + 2 * margin,
                     ColorUtil.decompose(backingColor)[0] < 64 ? 0x3f000000 : backingColor
             );
-            UContext.drawTexture(
+            UGraphics.drawTexture(
                     Identifier.fromNamespaceAndPath("openminemap", "mapbox.png"),
                     margin,
                     yPos + margin,
@@ -656,7 +636,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         }
     }
 
-    //used in the hud to render a 'fake' fsmap screen when chat is opened
+    //used in the hud to render a 'fake' fullscreen map screen when chat is opened
     public static void renderHud(GuiGraphicsExtractor context) {
         if (instance == null) return;
         if (!renderAltMap) return;
@@ -670,7 +650,7 @@ public class MapScreen extends Screen implements HudElement { //Screen object th
         MapScreen.map.updateTimeRelatedVars();
 
         //context.fill(map.getRenderAreaX(), map.getRenderAreaY(), map.getRenderAreaX2(), map.getRenderAreaY2(), 0x22FF0000);
-        UContext.setContext(context);
+        UGraphics.setGraphics(context);
         if (Minecraft.getInstance().gui.screen() instanceof ChatScreen) MapScreen.instance.extractBackground(context);
 
         map.setRenderSize(

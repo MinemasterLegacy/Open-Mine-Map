@@ -4,28 +4,31 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
 import net.minecraft.client.renderer.texture.TextureContents;
 import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.OpenMineMapClient;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.AnchorWidget;
+import net.mmly.openminemap.gui.ContextMenu;
 import net.mmly.openminemap.gui.MapScreen;
-import net.mmly.openminemap.gui.RightClickMenu;
 import net.mmly.openminemap.map.TileManager;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.util.UnitConvert;
 import net.mmly.openminemap.util.Waypoint;
 import net.mmly.openminemap.util.WaypointFile;
+import org.jspecify.annotations.NonNull;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -35,7 +38,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.function.Supplier;
+import java.util.Optional;
 
 public class WaypointScreen extends Screen {
 
@@ -82,10 +85,10 @@ public class WaypointScreen extends Screen {
     public String editingWaypointName = "";
 
     public WaypointStyle styleSelection = WaypointStyle.DIAMOND;
-    ArrayList<WaypointEntryWidget> waypointWidgets = new ArrayList<>();
-    ArrayList<AnchorWidget> anchorWidgets = new ArrayList<>();
+    final ArrayList<WaypointEntryWidget> waypointWidgets = new ArrayList<>();
+    final ArrayList<AnchorWidget> anchorWidgets = new ArrayList<>();
 
-    private static final Identifier[] styleIdentifiers = new Identifier[] {
+    private static final Identifier[] styleIdentifiers = new Identifier[]{
             Identifier.fromNamespaceAndPath("openminemap", "waypoints/diamond.png"),
             Identifier.fromNamespaceAndPath("openminemap", "waypoints/star.png"),
             Identifier.fromNamespaceAndPath("openminemap", "waypoints/house.png"),
@@ -118,25 +121,27 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent input) {
-        if (input.input() == InputConstants.KEY_LSHIFT || input.input() == InputConstants.KEY_RSHIFT) shiftPressed = true;
+        if (input.input() == InputConstants.KEY_LSHIFT || input.input() == InputConstants.KEY_RSHIFT)
+            shiftPressed = true;
         return super.keyPressed(input);
     }
 
     @Override
     public boolean keyReleased(KeyEvent input) {
-        if (input.input() == InputConstants.KEY_LSHIFT || input.input() == InputConstants.KEY_RSHIFT) shiftPressed = false;
+        if (input.input() == InputConstants.KEY_LSHIFT || input.input() == InputConstants.KEY_RSHIFT)
+            shiftPressed = false;
         return super.keyReleased(input);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        if (RightClickMenu.instance.isMouseOver(click.x(), click.y())) {
-            if (RightClickMenu.instance.mouseClicked(click, doubled)) {
+        if (ContextMenu.getInstance().isMouseOver(click.x(), click.y())) {
+            if (ContextMenu.getInstance().mouseClicked(click, doubled)) {
                 return true;
             }
         }
         boolean b = super.mouseClicked(click, doubled);
-        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) RightClickMenu.disableMenu();
+        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) ContextMenu.disableMenu();
         return b;
     }
 
@@ -184,9 +189,9 @@ public class WaypointScreen extends Screen {
     protected void init() {
         super.init();
 
-        hueSlider = new ColorSliderWidget(20, 20, 20, 120, ColorSliderType.HUE);
-        saturationSlider = new ColorSliderWidget(60, 20, 20, 120, ColorSliderType.SATURATION);
-        valueSlider = new ColorSliderWidget(100, 20, 20, 120, ColorSliderType.VALUE);
+        hueSlider = new ColorSliderWidget(20, 20, 20, 120, HsvChannel.HUE);
+        saturationSlider = new ColorSliderWidget(60, 20, 20, 120, HsvChannel.SATURATION);
+        valueSlider = new ColorSliderWidget(100, 20, 20, 120, HsvChannel.VALUE);
 
         this.addRenderableWidget(hueSlider);
         this.addRenderableWidget(saturationSlider);
@@ -194,8 +199,8 @@ public class WaypointScreen extends Screen {
 
         generateWaypointEntries();
 
-        createWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.create"), (buttonWidget) -> {
-            if (!fieldsAreValid()) return;
+        createWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.create"), (_) -> {
+            if (fieldsInvalid()) return;
             WaypointScreen.createWaypoint(
                     nameField.getValue(),
                     Double.parseDouble(latitudeWidget.getValue()),
@@ -203,18 +208,18 @@ public class WaypointScreen extends Screen {
                     getSelectedHSB(),
                     styleSelection,
                     angleWidget.getValue().isBlank() ? -1 : Double.parseDouble(angleWidget.getValue())
-                    );
+            );
         }).build();
         this.addRenderableWidget(createWaypointButton);
 
-        saveWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.save"), (buttonWidget) -> {
-            if (!fieldsAreValid()) return;
+        saveWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.save"), (_) -> {
+            if (fieldsInvalid()) return;
             WaypointScreen.saveEditingWaypoint();
             exitEditMode();
         }).build();
         this.addRenderableWidget(saveWaypointButton);
 
-        deleteWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.delete"), (buttonWidget) -> {
+        deleteWaypointButton = Button.builder(Component.translatable("omm.waypoints.button.delete"), (_) -> {
             if (!WaypointScreen.instance.inEditMode) return;
             WaypointScreen.deleteEditingWaypoint();
             exitEditMode();
@@ -223,18 +228,18 @@ public class WaypointScreen extends Screen {
 
         nameField = new WaypointParameterWidget(this.font,
                 Component.nullToEmpty(initWithValues ?
-                            (initName != null ?
-                                initName :
-                                UnitConvert.floorToPlace(initLat, 7) + ", " + UnitConvert.floorToPlace(initLong, 7)) :
-                            "")
+                        (initName != null ?
+                         initName :
+                         UnitConvert.floorToPlace(initLat, 7) + ", " + UnitConvert.floorToPlace(initLong, 7)) :
+                        "")
                 , true, WaypointValueInputType.NAME);
         nameField.setMaxLength(200);
         this.addRenderableWidget(nameField);
 
-        latitudeWidget = new WaypointParameterWidget(this.font,  Component.nullToEmpty(initWithValues ? Double.toString(initLat) : ""), true, WaypointValueInputType.LATITUDE);
+        latitudeWidget = new WaypointParameterWidget(this.font, Component.nullToEmpty(initWithValues ? Double.toString(initLat) : ""), true, WaypointValueInputType.LATITUDE);
         this.addRenderableWidget(latitudeWidget);
 
-        longitudeWidget = new WaypointParameterWidget(this.font,  Component.nullToEmpty(initWithValues ? Double.toString(initLong) : ""), true, WaypointValueInputType.LONGITUDE);
+        longitudeWidget = new WaypointParameterWidget(this.font, Component.nullToEmpty(initWithValues ? Double.toString(initLong) : ""), true, WaypointValueInputType.LONGITUDE);
         this.addRenderableWidget(longitudeWidget);
 
         angleWidget = new WaypointParameterWidget(this.font, Component.nullToEmpty(""), false, WaypointValueInputType.SNAP_ANGLE);
@@ -246,7 +251,7 @@ public class WaypointScreen extends Screen {
         rightButton = new WaypointIconSelectButton(1);
         this.addRenderableWidget(rightButton);
 
-        this.addRenderableWidget(new RightClickMenu(this.font));
+        this.addRenderableWidget(new ContextMenu());
 
         if (initWithValues) {
             nameField.moveCursorToStart(false);
@@ -294,7 +299,7 @@ public class WaypointScreen extends Screen {
                 Double.parseDouble(instance.latitudeWidget.getValue()),
                 Double.parseDouble(instance.longitudeWidget.getValue()),
                 instance.getSelectedHSB(),
-                instance.angleWidget.getValue().isBlank() ? -1 : positiseAngle(Double.parseDouble(instance.angleWidget.getValue())),
+                instance.angleWidget.getValue().isBlank() ? -1 : clampAngleToRange(Double.parseDouble(instance.angleWidget.getValue())),
                 instance.styleSelection.toString().toLowerCase()
         )) {
             instance.generateWaypointEntries();
@@ -303,8 +308,8 @@ public class WaypointScreen extends Screen {
         }
     }
 
-    public boolean fieldsAreValid() {
-        return nameField.valueIsValid() && longitudeWidget.valueIsValid() && latitudeWidget.valueIsValid() && angleWidget.valueIsValid();
+    public boolean fieldsInvalid() {
+        return !nameField.valueIsValid() || !longitudeWidget.valueIsValid() || !latitudeWidget.valueIsValid() || !angleWidget.valueIsValid();
     }
 
     public int getSelectedHSB() {
@@ -336,7 +341,7 @@ public class WaypointScreen extends Screen {
         Waypoint[] waypoints = OmmMap.getWaypoints();
 
         for (int i = 0; i < numEntries; i++) {
-            waypointWidgets.add(new WaypointEntryWidget(Component.nullToEmpty(""), waypoints[i], this.font, waypoints[i].pinned, waypoints[i].visible));
+            waypointWidgets.add(new WaypointEntryWidget(Component.nullToEmpty(""), waypoints[i], waypoints[i].pinned, waypoints[i].visible));
             this.addWaypointWidget(waypointWidgets.getLast());
         }
     }
@@ -359,10 +364,6 @@ public class WaypointScreen extends Screen {
         //Waypoint waypoint = new Waypoint(style.toString().toLowerCase(), lat, lon, color, Double.NaN, name);
     }
 
-    public static int getMidPoint() {
-        return midPoint;
-    }
-
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
 
@@ -370,8 +371,8 @@ public class WaypointScreen extends Screen {
         if (!TileManager.doReverseScroll) verticalAmount *= -1;
 
         if (shiftPressed) {
-            if (horizontalAmount > 0) leftButton.onClick(mouseX, mouseY);
-            else rightButton.onClick(mouseX, mouseY);
+            if (horizontalAmount > 0) leftButton.onClick();
+            else rightButton.onClick();
         } else if (mouseX > midPoint) {
             int maxScroll = Math.max(390 - Minecraft.getInstance().getWindow().getGuiScaledHeight(), 0);
             createScroll = Math.clamp(
@@ -426,91 +427,92 @@ public class WaypointScreen extends Screen {
 
         //        context.fill(midPoint + 20, 148, context.getScaledWindowWidth() - 21, 180, 0xFF000000);
         leftButton.setPosition(midPoint + 11, 157 - createScroll);
-        rightButton.setPosition(Minecraft.getInstance().getWindow().getGuiScaledWidth() - 18,157 - createScroll);
+        rightButton.setPosition(Minecraft.getInstance().getWindow().getGuiScaledWidth() - 18, 157 - createScroll);
 
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
 
         deleteWaypointButton.active = inEditMode;
         deleteWaypointButton.setTooltip(inEditMode ? Tooltip.create(Component.translatable("omm.waypoints.delete-tooltip")) : null);
 
-        super.extractRenderState(context);
-        UContext.setContext(context);
+        super.extractRenderState(graphics);
+        UGraphics.setGraphics(graphics);
 
         while (pathInt > -1) {
-            Minecraft.getInstance().getTextureManager().release(Identifier.fromNamespaceAndPath("openminemap", "waypoint-s-shaded-"+pathInt));
+            Minecraft.getInstance().getTextureManager().release(Identifier.fromNamespaceAndPath("openminemap", "waypoint-s-shaded-" + pathInt));
             pathInt--;
         }
         pathInt = 0;
 
         updateWidgetPositions();
-        context.verticalLine(midPoint, -3, height, GRAY);
+        graphics.verticalLine(midPoint, -3, height, GRAY);
 
         if ((inEditMode && saveWaypointButton.isHovered()) || (!inEditMode && createWaypointButton.isHovered())) {
             if (nameField.valueIsValid() && longitudeWidget.valueIsValid() && latitudeWidget.valueIsValid() && angleWidget.valueIsValid()) {
-                UContext.drawBorder(createWaypointButton.getX(), createWaypointButton.getY(), createWaypointButton.getWidth(), createWaypointButton.getHeight(), GREEN);
+                UGraphics.drawBorder(createWaypointButton.getX(), createWaypointButton.getY(), createWaypointButton.getWidth(), createWaypointButton.getHeight(), GREEN);
             } else {
-                UContext.drawBorder(createWaypointButton.getX(), createWaypointButton.getY(), createWaypointButton.getWidth(), createWaypointButton.getHeight(), RED);
+                UGraphics.drawBorder(createWaypointButton.getX(), createWaypointButton.getY(), createWaypointButton.getWidth(), createWaypointButton.getHeight(), RED);
             }
         }
 
         if (inEditMode && deleteWaypointButton.isHovered()) {
-            UContext.drawBorder(deleteWaypointButton.getX(), deleteWaypointButton.getY(), deleteWaypointButton.getWidth(), deleteWaypointButton.getHeight(), DARK_RED);
+            UGraphics.drawBorder(deleteWaypointButton.getX(), deleteWaypointButton.getY(), deleteWaypointButton.getWidth(), deleteWaypointButton.getHeight(), DARK_RED);
         }
-
-        //context.fill(140, 20, 160, 40, Color.HSBtoRGB(ColorSliderWidget.hue, ColorSliderWidget.saturation, ColorSliderWidget.value));
-
-        //BufferedImage image = new BufferedImage(diamondWaypoint.getColorModel(), diamondWaypoint.getRaster(), diamondWaypoint.getColorModel().isAlphaPremultiplied(), null);
-        //image = colorize(image, ColorSliderWidget.hue);
 
         int createMidpoint = (width - midPoint) / 2 + midPoint;
 
-        context.fill(midPoint + 20, 148 - createScroll, context.guiWidth() - 21, 180 - createScroll, BLACK);
-        UContext.drawBorder(midPoint + 20, 148 - createScroll, context.guiWidth() - 40 - midPoint, 32, GRAY);
-        context.enableScissor(midPoint + 21, 148 - createScroll, context.guiWidth() - 21, 180 - createScroll);
+        graphics.fill(midPoint + 20, 148 - createScroll, graphics.guiWidth() - 21, 180 - createScroll, BLACK);
+        UGraphics.drawBorder(midPoint + 20, 148 - createScroll, graphics.guiWidth() - 40 - midPoint, 32, GRAY);
+        graphics.enableScissor(midPoint + 21, 148 - createScroll, graphics.guiWidth() - 21, 180 - createScroll);
 
         int image = styleSelection.ordinal();
-        context.fill(createMidpoint - 14, 149 - createScroll, createMidpoint + 14, 179 - createScroll, DARK_GRAY);
-        drawColorizedImage(context, styleIdentifiers[image], createMidpoint - 12, 152 - createScroll, 24, 24);
+        graphics.fill(createMidpoint - 14, 149 - createScroll, createMidpoint + 14, 179 - createScroll, DARK_GRAY);
+        drawColorizedWaypoint(graphics, styleIdentifiers[image], createMidpoint - 12, 152 - createScroll);
 
-        for (int i = 1; (createMidpoint - 12 + (i * 30)) < context.guiWidth() - 20; i++) {
-            drawColorizedImage(context, styleIdentifiers[(image + i) % styleIdentifiers.length], createMidpoint - 12 + (i * 30), 152 - createScroll, 24, 24);
+        for (int i = 1; (createMidpoint - 12 + (i * 30)) < graphics.guiWidth() - 20; i++) {
+            drawColorizedWaypoint(graphics, styleIdentifiers[(image + i) % styleIdentifiers.length], createMidpoint - 12 + (i * 30), 152 - createScroll);
         }
 
         for (int i = -1; (createMidpoint - 12 + (i * 30)) > midPoint - 7; i--) {
-            drawColorizedImage(context, styleIdentifiers[(((image + i) % styleIdentifiers.length) + styleIdentifiers.length) % styleIdentifiers.length], createMidpoint - 12 + (i * 30), 152 - createScroll, 24, 24);
+            drawColorizedWaypoint(graphics, styleIdentifiers[(((image + i) % styleIdentifiers.length) + styleIdentifiers.length) % styleIdentifiers.length], createMidpoint - 12 + (i * 30), 152 - createScroll);
         }
 
-        UContext.drawDottedVerticalLine(148 - createScroll, 180 - createScroll, midPoint + 21, GRAY);
-        UContext.drawDottedVerticalLine(148 - createScroll, 180 - createScroll, context.guiWidth() - 22, GRAY);
+        UGraphics.drawDottedVerticalLine(148 - createScroll, 180 - createScroll, midPoint + 21, GRAY);
+        UGraphics.drawDottedVerticalLine(148 - createScroll, 180 - createScroll, graphics.guiWidth() - 22, GRAY);
 
-        context.disableScissor();
+        graphics.disableScissor();
 
-        RightClickMenu.instance.drawWidget(context, this.font);
+        ContextMenu.getInstance().drawWidget(graphics);
 
     }
 
-    private static double positiseAngle(double angle) {
+    private static double clampAngleToRange(double angle) {
         return (angle % 360 + 360) % 360;
     }
 
-    private static void drawColorizedImage(GuiGraphicsExtractor context, Identifier identifier, int x, int y, int width, int height) {
+    private static void drawColorizedWaypoint(GuiGraphicsExtractor context, Identifier identifier, int x, int y) { //todo not do this every frame
+        final int width = 24;
+        final int height = 24;
         try {
-            BufferedImage image = ImageIO.read(Minecraft.getInstance().getResourceManager().getResource(identifier).get().open());
-            image = colorize(image, ColorSliderWidget.hue, ColorSliderWidget.saturation, ColorSliderWidget.value);
+            Optional<Resource> resource = Minecraft.getInstance().getResourceManager().getResource(identifier);
+            if (resource.isEmpty()) {
+                OpenMineMap.LOGGER.warn("Unable to colorize waypoint: Image resource is empty");
+                throw new IllegalArgumentException();
+            }
+            BufferedImage image = ImageIO.read(resource.get().open());
+            colorize(image, ColorSliderWidget.hue, ColorSliderWidget.saturation, ColorSliderWidget.value);
 
             ByteArrayOutputStream os = new ByteArrayOutputStream();
             ImageIO.write(image, "png", os);
             InputStream is = new ByteArrayInputStream(os.toByteArray());
             NativeImage nImage = NativeImage.read(is);
 
-            Identifier wayIdent = Identifier.fromNamespaceAndPath("openminemap", "waypoint-s-shaded-"+pathInt);
+            Identifier wayIdent = Identifier.fromNamespaceAndPath("openminemap", "waypoint-s-shaded-" + pathInt);
             TextureResources resources = TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), wayIdent);
             Minecraft.getInstance().getTextureManager().registerProvider(wayIdent, new ExternalTextureProvider(resources));
             pathInt++;
-            context.blit(GuiPipeline.TEXTURED, wayIdent, x, y, 0, 0, width, height, width, height);
 
             is.close();
             nImage.close();
@@ -521,7 +523,7 @@ public class WaypointScreen extends Screen {
         }
     }
 
-    public static BufferedImage colorize(BufferedImage image, float hue, float sat, float bright) throws IllegalArgumentException {
+    public static void colorize(BufferedImage image, float hue, float sat, float bright) throws IllegalArgumentException {
 
         if (hue < 0 || hue > 1 || Float.isNaN(hue)) {
             throw new IllegalArgumentException(
@@ -548,24 +550,14 @@ public class WaypointScreen extends Screen {
                 image.setRGB(x, y, argb);
             }
         }
-
-        return image;
     }
 
     @Override
     public void onClose() {
-        //super.close();
         Minecraft.getInstance().gui.setScreen(
                 MapScreen.getInstance()
         );
         MapScreen.updateAltScreenMap(this);
         WaypointFile.save();
-    }
-}
-
-class nameSupplier implements Supplier<String> {
-    @Override
-    public String get() {
-        return "osmTileName";
     }
 }

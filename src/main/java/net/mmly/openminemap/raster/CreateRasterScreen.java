@@ -11,9 +11,9 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.mmly.openminemap.draw.Justify;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.enums.ButtonFunction;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.enums.TileUrlErrorType;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.util.RasterApiKeysFile;
@@ -37,7 +37,7 @@ public class CreateRasterScreen extends Screen {
     protected static boolean hasKeyField;
     protected static boolean baseFieldsEditable; // should not affect the key field
     private final Screen returnScreen;
-    public static CreateRasterScreen instance;
+    private static CreateRasterScreen instance;
     public static LayerType layerType = null;
 
     public static CreateRasterScreen getInstance() {
@@ -123,8 +123,7 @@ public class CreateRasterScreen extends Screen {
         addAttributionButton.setPosition(fieldWidgets.get(3).getRight() + 5, fieldWidgets.get(3).getY());
 
         removeAttributionButton.setVisible(false);
-        if (getFocused() instanceof EditBox) {
-            EditBox candidate = (EditBox) getFocused();
+        if (getFocused() instanceof EditBox candidate) {
             int numField = fieldWidgets.indexOf(candidate);
             if (hasKeyField && numField == fieldWidgets.size()) return;
             if (numField < 4) return;
@@ -150,14 +149,10 @@ public class CreateRasterScreen extends Screen {
         }
     }
 
-    private String rasterIsValid(TileUrl raster) {
-        return rasterIsValid(raster, null);
-    }
-
     private String rasterIsValid(TileUrl raster, TileUrl nameIgnoredRaster) {
         TileUrlErrorType errorType = TileUrlFile.checkValidityOf(raster, nameIgnoredRaster);
         if (errorType == TileUrlErrorType.NO_ERROR) return null;
-        else return Component.translatable(errorType.translationKey).getString();
+        else return Component.translatable(errorType.TRANSLATION_KEY).getString();
     }
 
     public TileUrl buildRaster() {
@@ -179,7 +174,7 @@ public class CreateRasterScreen extends Screen {
     private String[] getAttributionLinksList() {
         String[] links = new String[fieldWidgets.size() - 3 - (hasKeyField ? 1 : 0)];
         for (int i = 0; i < fieldWidgets.size() - 3 - (hasKeyField ? 1 : 0); i++) {
-            links[i] = fieldWidgets.get(3+i).getValue();
+            links[i] = fieldWidgets.get(3 + i).getValue();
             if (links[i].isEmpty()) links[i] = null;
         }
         return links;
@@ -214,10 +209,11 @@ public class CreateRasterScreen extends Screen {
 
         fieldWidgets.get(0).setValue(originalRaster.name);
         fieldWidgets.get(1).setValue(originalRaster.source_url);
-        if (originalRaster.presetID == 0) fieldWidgets.get(2).setValue(Component.translatable("omm.osm-attribution").getString());
+        if (originalRaster.presetID == 0)
+            fieldWidgets.get(2).setValue(Component.translatable("omm.osm-attribution").getString());
         else fieldWidgets.get(2).setValue(originalRaster.attribution);
         for (int i = 0; i < originalRaster.attribution_links.length; i++) {
-            fieldWidgets.get(3+i).setValue(originalRaster.attribution_links[i]);
+            fieldWidgets.get(3 + i).setValue(originalRaster.attribution_links[i]);
         }
 
         if (hasKeyField) {
@@ -227,10 +223,10 @@ public class CreateRasterScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
-        boolean b = super.keyPressed(input);
-        if (!ConfigOptions.__SHOW_DEVELOPER_OPTIONS.getAsBoolean()) return b;
-        if (input.input() != InputConstants.KEY_RALT) return b;
+    public boolean keyPressed(@NonNull KeyEvent event) {
+        boolean b = super.keyPressed(event);
+        if (!ConfigOption.__SHOW_DEVELOPER_OPTIONS.getAsBoolean()) return b;
+        if (event.input() != InputConstants.KEY_RALT) return b;
         if (!isNew) return b;
 
         fieldWidgets.get(0).setValue("Dummy Raster");
@@ -246,7 +242,7 @@ public class CreateRasterScreen extends Screen {
     protected void init() {
         super.init();
 
-        doneButton = Button.builder(isNew ? Component.translatable("omm.text.create") : Component.translatable("omm.text.done"), (widget) -> {
+        doneButton = Button.builder(isNew ? Component.translatable("omm.text.create") : Component.translatable("omm.text.done"), (_) -> {
             if (TileUrlFile.checkValidityOf(buildRaster(), originalRaster) != TileUrlErrorType.NO_ERROR) return;
             saveCurrentUrl();
             CreateRasterScreen.instance.onClose();
@@ -254,17 +250,15 @@ public class CreateRasterScreen extends Screen {
         doneButton.setWidth(Button.SMALL_WIDTH);
         addRenderableWidget(doneButton);
 
-        cancelButton = Button.builder(Component.translatable("gui.cancel"), (widget) -> {
-            CreateRasterScreen.instance.onClose();
-        }).pos(0, -100).build();
+        cancelButton = Button.builder(Component.translatable("gui.cancel"), (_) -> CreateRasterScreen.instance.onClose()).pos(0, -100).build();
         cancelButton.setWidth(Button.SMALL_WIDTH);
         addRenderableWidget(cancelButton);
 
         initFieldWidgets();
 
         if (baseFieldsEditable) {
-            addAttributionButton = new ButtonLayer(ButtonFunction.ADDRASTER);
-            removeAttributionButton = new ButtonLayer(ButtonFunction.REMOVERASTER);
+            addAttributionButton = new ButtonLayer(ButtonFunction.ADD_RASTER);
+            removeAttributionButton = new ButtonLayer(ButtonFunction.REMOVE_RASTER);
             addRenderableWidget(addAttributionButton);
             addRenderableWidget(removeAttributionButton);
             removeAttributionButton.setVisible(false);
@@ -277,7 +271,7 @@ public class CreateRasterScreen extends Screen {
     @Override
     public void extractRenderState(@NonNull GuiGraphicsExtractor context) {
         super.extractRenderState(context);
-        UContext.setContext(context);
+        UGraphics.setGraphics(context);
         updateWidgetPositions();
 
         if (isNew) {
@@ -292,11 +286,11 @@ public class CreateRasterScreen extends Screen {
         }
 
         for (int i = 0; i < 4; i++) {
-            UContext.drawJustifiedText(Fields.inOrder[i].getTranslated(), Justify.RIGHT, fieldWidgets.get(i).getX() - 7, fieldWidgets.get(i).getY() + 6, 0xFFFFFFFF, true);
+            UGraphics.drawJustifiedText(Fields.inOrder[i].getTranslated(), Justify.RIGHT, fieldWidgets.get(i).getX() - 7, fieldWidgets.get(i).getY() + 6, 0xFFFFFFFF, true);
         }
 
         if (hasKeyField) {
-            UContext.drawJustifiedText(Fields.inOrder[4].getTranslated(), Justify.RIGHT, fieldWidgets.getLast().getX() - 7, fieldWidgets.getLast().getY() + 6, 0xFFFFFFFF, true);
+            UGraphics.drawJustifiedText(Fields.inOrder[4].getTranslated(), Justify.RIGHT, fieldWidgets.getLast().getX() - 7, fieldWidgets.getLast().getY() + 6, 0xFFFFFFFF, true);
         }
 
     }
@@ -309,7 +303,7 @@ enum Fields {
     LINKS,
     KEY;
 
-    public static final Fields[] inOrder = new Fields[] {NAME, SOURCE, ATTRIBUTION, LINKS, KEY};
+    public static final Fields[] inOrder = new Fields[]{NAME, SOURCE, ATTRIBUTION, LINKS, KEY};
 
     public MutableComponent getTranslated() {
         return Component.translatable("omm.raster.field." + this.toString().toLowerCase(Locale.US));

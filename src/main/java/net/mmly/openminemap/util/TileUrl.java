@@ -47,13 +47,13 @@ public class TileUrl {
         presetIdentifier = null;
     }
 
-    public TileUrl(int templateId, String name, String source_url, String attribution, String[] attribution_links, String layerType) {
+    public TileUrl(int templateId, String name, String source_url, String attribution, String[] attribution_links, LayerType layerType) {
         this.name = name;
         this.identifierString = name.toLowerCase(Locale.US).replace(" ", "-");
         this.attribution = attribution;
         this.attribution_links = attribution_links;
         this.source_url = source_url;
-        this.layerType = LayerType.BASE; //TODO will have to be changed if overlay presets are added
+        this.layerType = layerType;
         presetID = templateId;
         presetIdentifier = Identifier.fromNamespaceAndPath("openminemap", "rastertiles/" + name
                 .replace("Ö", "O")
@@ -75,23 +75,22 @@ public class TileUrl {
         return switch (layerTypeString) {
             case "base" -> LayerType.BASE;
             case "overlay" -> LayerType.OVERLAY;
-            default -> LayerType.OVERLAY;
+            default -> throw new IllegalStateException("Unexpected value: " + layerTypeString);
         };
     }
 
-    public boolean isOverlay() {
-        return layerType == LayerType.OVERLAY;
+    public boolean isNotOverlay() {
+        return layerType != LayerType.OVERLAY;
     }
 
     public boolean dataIsEqual(String name, String source_url, String attribution, String[] attribution_links) {
         if (!name.equals(this.name)) return false;
         if (!source_url.equals(this.source_url)) return false;
         if (!attribution.equals(this.attribution)) return false;
-        if (!Arrays.equals(
+        return Arrays.equals(
                 attribution_links,
                 this.attribution_links
-        )) return false;
-        return true;
+        );
     }
 
     public boolean dataIsEqual(TileUrl raster) {

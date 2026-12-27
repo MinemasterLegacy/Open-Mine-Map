@@ -15,7 +15,7 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.RequestManager;
 import org.jspecify.annotations.NonNull;
@@ -24,12 +24,12 @@ import java.time.Duration;
 
 public class SearchResultLayer extends AbstractWidget {
 
-    private int resultNumber;
+    private final int LIST_NUM;
     private SearchResult myResult;
 
     public SearchResultLayer(int x, int y, int width, int resultNumber) {
         super(x, y, width, 20, Component.nullToEmpty(""));
-        this.resultNumber = resultNumber;
+        this.LIST_NUM = resultNumber;
         this.setTooltipDelay(Duration.ofMillis(500));
     }
 
@@ -47,16 +47,15 @@ public class SearchResultLayer extends AbstractWidget {
 
     private int getResultColor() {
         if (myResult.resultType.isSearchType()) {
-            return resultNumber % 2 == 0 ? 0xFF0BD604 : 0xFF0DFF05;
+            return LIST_NUM % 2 == 0 ? 0xFF0BD604 : 0xFF0DFF05;
         } else {
-            return resultNumber % 2 == 0 ? 0xFF0447D8 : 0xFF0554FF;
+            return LIST_NUM % 2 == 0 ? 0xFF0447D8 : 0xFF0554FF;
         }
     }
 
     public void drawWidget(GuiGraphicsExtractor context, Font renderer) {
-        //context.drawBorder(getX(), getY(), getX() + width, getY() + height, 0xFFFF0000);
 
-        if (!MapScreen.searchMenuEnabled() || myResult == null || !SearchBoxLayer.isResultVisible(resultNumber)) {
+        if (!MapScreen.searchMenuEnabled() || myResult == null || !SearchBoxLayer.isResultVisible(LIST_NUM)) {
             visible = false;
             return;
         }
@@ -65,22 +64,21 @@ public class SearchResultLayer extends AbstractWidget {
         context.fill(getX(), getY(), getX() + width, getY() + height, MapScreen.backingColor);
         context.fill(getX(), getY(), getX() + 4, getY() + height, getResultColor());
         if (isFocused()) {
-            UContext.drawBorder(getX(), getY(), width, height, getResultColor());
-            MapScreen.map.setFocusedResult(resultNumber);
+            UGraphics.drawBorder(getX(), getY(), width, height, getResultColor());
+            MapScreen.map.setFocusedResult(LIST_NUM);
         }
 
         context.enableScissor(getX(), getY(), getX() + width - 20 - (myResult.historic ? 20 : 0), getY() + height);
         context.text(renderer, myResult.name, getX() + 8, getY() + 6, MapScreen.getPlainTextColor(), true);
         if (!myResult.context.isBlank()) {
             context.text(renderer, myResult.context, getX() + 16 + renderer.width(myResult.name), getY() + 6, myResult.resultType.isSearchType() ? 0xFF548AF7 : MapScreen.getSemiDarkTextColor(), true);
-            //renderer.fontHeight = 5;
-            //context.drawText();
         }
         context.disableScissor();
 
         MutableComponent tooltip = Component.literal(myResult.name);
         if (!myResult.name.isBlank() && !myResult.context.isBlank()) tooltip.append("\n");
-        if (!myResult.context.isBlank()) tooltip = tooltip.append(Component.literal(myResult.context).withStyle(ChatFormatting.GRAY));
+        if (!myResult.context.isBlank())
+            tooltip.append(Component.literal(myResult.context).withStyle(ChatFormatting.GRAY));
         setTooltip(Tooltip.create(tooltip));
 
         if (myResult.resultType != SearchResultType.LOCATION) context.blit(
@@ -128,7 +126,7 @@ public class SearchResultLayer extends AbstractWidget {
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         if (isFocused()) goToResult();
     }
 
@@ -154,7 +152,7 @@ public class SearchResultLayer extends AbstractWidget {
             return;
         }
 
-        if (myResult.resultType == SearchResultType.SEARCHLOCAL) {
+        if (myResult.resultType == SearchResultType.SEARCH_LOCAL) {
             RequestManager.search(
                     MapScreen.getInstance().getSearchBoxContents(),
                     MapScreen.map.getMapCenterLat(),
@@ -185,7 +183,7 @@ public class SearchResultLayer extends AbstractWidget {
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 
@@ -196,7 +194,7 @@ public class SearchResultLayer extends AbstractWidget {
     }
 
     @Override
-    public void playDownSound(SoundManager soundManager) {
+    public void playDownSound(@NonNull SoundManager soundManager) {
         //no sound
     }
 }

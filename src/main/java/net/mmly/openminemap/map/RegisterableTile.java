@@ -7,21 +7,13 @@ import java.io.InputStream;
 
 public class RegisterableTile {
 
-    public static final Queuer TILE_MANAGER = (tile) -> {
-        TileManager.tileRegisteringQueue.addLast(tile);
-    };
-    public static final Queuer RASTER_SCREEN = (tile) -> {
-        RasterScreen.tileRegisteringQueue.addLast(tile);
-    };
+    public static final Queuer TILE_MANAGER = TileManager.tileRegisteringQueue::addLast;
+    public static final Queuer RASTER_SCREEN = RasterScreen.tileRegisteringQueue::addLast;
 
     public final InputStream image;
     public final String identifierString;
     public final TileUrl raster;
     private final Queuer queuer;
-
-    public RegisterableTile(InputStream image, String key, TileUrl raster) {
-        this(image, key, raster, TILE_MANAGER);
-    }
 
     public RegisterableTile(InputStream image, String key, TileUrl raster, Queuer destination) {
         this.image = image;

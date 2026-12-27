@@ -1,13 +1,12 @@
 package net.mmly.openminemap.http;
 
 import net.mmly.openminemap.OpenMineMap;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.*;
-import java.util.ArrayList;
 
 public abstract class Requester<T> extends Thread {
 
@@ -34,39 +33,44 @@ public abstract class Requester<T> extends Thread {
 
     public final void run() {
         while (!stop) {
-            if (!ConfigOptions.__DISABLE_WEB_REQUESTS.getAsBoolean()) request();
+            if (!ConfigOption.__DISABLE_WEB_REQUESTS.getAsBoolean()) request();
             if (!PERSISTENT) {
                 stopThread();
                 continue;
             }
-            try {
-                Thread.sleep(INTERVAL_MS);
-            } catch (InterruptedException e) {
-                stopThread();
-            }
+            sleep();
+        }
+    }
+
+    private void sleep() {
+        try {
+            Thread.sleep(INTERVAL_MS);
+        } catch (InterruptedException e) {
+            stopThread();
         }
     }
 
     public final void stopThread() {
-        if (ConfigOptions.__LOG_HTTP_REQUESTS.getAsBoolean()) OpenMineMap.LOGGER.info("Shutting down request thread of type \"" + REQUEST_THREAD_TYPE + "\"");
+        if (ConfigOption.__LOG_HTTP_REQUESTS.getAsBoolean())
+            OpenMineMap.LOGGER.info("Shutting down request thread of type \"{}\"", REQUEST_THREAD_TYPE);
         this.stop = true;
         RequestManager.requesters.remove(this);
     }
-    
+
     public final InputStream get(String url) {
-        if (ConfigOptions.__LOG_HTTP_REQUESTS.getAsBoolean()) OpenMineMap.LOGGER.info("Requesting from " + url);
+        if (ConfigOption.__LOG_HTTP_REQUESTS.getAsBoolean()) OpenMineMap.LOGGER.info("Requesting from {}", url);
         try {
             HttpURLConnection connection = getConnection(url);
             if (connection.getResponseCode() != Math.clamp(connection.getResponseCode(), 200, 299)) {
-                OpenMineMap.LOGGER.error("Error during url request: Response code " + connection.getResponseCode() + " received.");
+                OpenMineMap.LOGGER.error("Error during url request: Response code {} received.", connection.getResponseCode());
                 return null;
             }
             return connection.getInputStream();
         } catch (SocketException e) {
-            OpenMineMap.LOGGER.warn("Connection to " + url + "timed out (after " + TIMEOUT_MS + "ms)");
+            OpenMineMap.LOGGER.warn("Connection to {}timed out (after " + TIMEOUT_MS + "ms)", url);
             return null;
         } catch (Exception e) {
-            OpenMineMap.LOGGER.error("Error during url request: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Error during url request: {}", e.getMessage());
             return null;
         }
     }
@@ -75,7 +79,7 @@ public abstract class Requester<T> extends Thread {
         URL url1 = new URI(url).toURL();
         HttpURLConnection connection = (HttpURLConnection) url1.openConnection();
 
-        connection.setRequestProperty("User-Agent", "Java/21.0.8 OpenMineMap (contact: minemasterlegacy@gmail.com)");
+        connection.setRequestProperty("User-Agent", "Java OpenMineMap (contact: minemasterlegacy@gmail.com)");
         connection.setRequestProperty("cache-control", "max-age=7");
         connection.setUseCaches(true);
         connection.setRequestProperty("Retry-After", "3");

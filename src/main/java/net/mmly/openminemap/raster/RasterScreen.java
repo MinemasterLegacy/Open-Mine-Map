@@ -11,14 +11,12 @@ import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.enums.ButtonFunction;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.map.RegisterableTile;
-import net.mmly.openminemap.util.TileUrl;
-import net.mmly.openminemap.util.TileUrlFile;
-import net.mmly.openminemap.util.nameSupplier;
+import org.jspecify.annotations.NonNull;
 
 import java.io.IOException;
 import java.util.*;
@@ -28,20 +26,20 @@ public abstract class RasterScreen extends Screen {
     public static final int ITEM_HEIGHT = 40;
     public final int BOTTOM_PADDING;
     RasterList rasterList;
-    ArrayList<RasterLayerWidget> rasterWidgets = new ArrayList<>();
-    ArrayList<AnchorWidget> anchorWidgets = new ArrayList<>();
+    final ArrayList<RasterLayerWidget> rasterWidgets = new ArrayList<>();
+    final ArrayList<AnchorWidget> anchorWidgets = new ArrayList<>();
     public static RasterScreen instance;
-    public static LinkedList<RegisterableTile> tileRegisteringQueue = new LinkedList<>();
-    public static HashMap<String, Identifier> backgroundTiles = new HashMap<>();
-    protected Screen returnScreen;
+    public static final LinkedList<RegisterableTile> tileRegisteringQueue = new LinkedList<>();
+    public static final HashMap<String, Identifier> backgroundTiles = new HashMap<>();
+    protected final Screen returnScreen;
     protected ButtonLayer exitButton;
 
     public RasterScreen(int bottomPadding, boolean updateReturnScreen) {
         super(Component.nullToEmpty(""));
+        if (updateReturnScreen) returnScreen = Minecraft.getInstance().gui.screen();
+        else returnScreen = instance.returnScreen;
         instance = this;
         this.BOTTOM_PADDING = bottomPadding;
-        if (updateReturnScreen) returnScreen = Minecraft.getInstance().gui.screen();
-        else returnScreen = ((RasterScreen) Minecraft.getInstance().gui.screen()).returnScreen;
     }
 
     @Override
@@ -78,24 +76,6 @@ public abstract class RasterScreen extends Screen {
         }
     }
 
-    public static void registerBackgroundTile(RegisterableTile tile) {
-        TileUrl url = TileUrlFile.getUrlByName(tile.raster.name);
-        if (url == null) return;
-        try {
-            NativeImage nImage = NativeImage.read(tile.image);
-            Identifier identifier = Identifier.fromNamespaceAndPath("openminemap-btile", tile.raster.identifierString);
-            //Identifier identifier = Identifier.of("openminemap-btile", "testimage.png");
-            TextureProvider2d.INSTANCE.createTexture(new TextureContents(nImage, null), identifier);
-            backgroundTiles.put(url.identifierString, identifier);
-
-            tile.image.close();
-            nImage.close();
-        } catch (IOException e) {
-            //TODO
-        }
-
-    }
-
     public static RasterScreen getInstance() {
         return instance;
     }
@@ -115,18 +95,6 @@ public abstract class RasterScreen extends Screen {
     }
 
     abstract void populateRasterList();
-
-    /*
-    public void purgeRasterList() {
-        System.out.println("purge");
-        this.remove(rasterList);
-        rasterWidgets.clear();
-        anchorWidgets.clear();
-        rasterList = new RasterList(MinecraftClient.getInstance(), 0, 0, 0, ITEM_HEIGHT + 4);
-        this.addDrawableChild(rasterList);
-    }
-
-     */
 
     @Override
     protected void init() {
@@ -153,12 +121,12 @@ public abstract class RasterScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        UContext.setContext(context);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        UGraphics.setGraphics(graphics);
         updateWidgetPositions();
         registerQueue();
 
-        super.extractRenderState(context);
+        super.extractRenderState(graphics);
 
     }
 
@@ -174,10 +142,10 @@ public abstract class RasterScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
-        boolean b = super.mouseReleased(click);
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        boolean b = super.mouseReleased(event);
         for (RasterLayerWidget widget : rasterWidgets) {
-            widget.releaseSlider(click.x(), click.y());
+            widget.releaseSlider();
         }
         return b;
     }

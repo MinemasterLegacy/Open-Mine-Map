@@ -5,14 +5,15 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.network.chat.Component;
 import net.mmly.openminemap.draw.Justify;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.AnchorWidget;
+import org.jspecify.annotations.NonNull;
 
 public class CategoryLabelWidget extends StringWidget implements ConfigChoice {
 
-    AnchorWidget anchor;
+    private AnchorWidget anchor;
 
-    public CategoryLabelWidget( Component message, Font textRenderer) {
+    public CategoryLabelWidget(Component message, Font textRenderer) {
         super(0, -100, 200, 20, message, textRenderer);
     }
 
@@ -27,13 +28,11 @@ public class CategoryLabelWidget extends StringWidget implements ConfigChoice {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (!anchor.drawNow) return;
         setY(anchor.getY());
         setX(anchor.getX());
         setWidth(anchor.getWidth());
-        //context.fill(getX(), getY(), getX() + width, getY() + height, 0x7000FF00);
-        //super.renderWidget(context, mouseX, mouseY, delta);
-        UContext.drawJustifiedText(this.getMessage(), Justify.CENTER, getX() + (width / 2), getY() + 8, 0xFFFFFFFF, true);
+        UGraphics.drawJustifiedText(this.getMessage(), Justify.CENTER, getX() + (width / 2), getY() + 8, 0xFFFFFFFF, true);
     }
 }

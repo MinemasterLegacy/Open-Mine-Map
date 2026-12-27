@@ -1,15 +1,13 @@
 package net.mmly.openminemap.event;
 
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -18,8 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 import net.mmly.openminemap.OpenMineMapClient;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.map.DrawableClaim;
 import net.mmly.openminemap.map.MappablePlayer;
 import net.mmly.openminemap.map.PlayerAttributes;
@@ -33,62 +32,64 @@ import net.mmly.openminemap.util.Waypoint;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
+//todo make commands here obey the teleport method config option
 public class CommandHandler {
 
     public static final ChatFormatting FEEDBACK_COLOR = ChatFormatting.BLUE;
     public static final ChatFormatting ERROR_COLOR = ChatFormatting.RED;
+    private static final int ERROR = 0;
+    private static final int SUCCESS = 1;
     public static boolean forceNoIntercept = false;
 
     public static void register() { //this chaining is f***ing horrible
         Registry.register(
                 BuiltInRegistries.COMMAND_ARGUMENT_TYPE,
-                Identifier.fromNamespaceAndPath("openminemap", "coordinateargument"),
+                Identifier.fromNamespaceAndPath("openminemap", "coordinate-argument"),
                 CoordinateArgument.TYPE
                 //SingletonArgumentInfo.contextFree(CoordinateArgument::coordinateArgumentType)
         );
 
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
-            dispatcher.register(ClientCommands.literal("omm")
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) ->
+                dispatcher.register(ClientCommands.literal("omm")
+                        .then(ClientCommands.literal("tpllwtp")
+                                .then(ClientCommands.argument("latitude longitude [altitude]", CoordinateArgument.coordinateArgumentType())
+                                        .executes(CommandHandler::tpllwtp)))
 
-                    .then(ClientCommands.literal("tpllwtp")
-                            .then(ClientCommands.argument("latitude longitude [altitude]", CoordinateArgument.coordinateArgumentType())
-                            .executes(CommandHandler::tpllwtp)))
+                        .then(ClientCommands.literal("tpwtpll")
+                                .then(ClientCommands.argument("x y z", CoordinateArgument.coordinateArgumentType())
+                                        .executes(CommandHandler::tpwtpll)))
 
-                    .then(ClientCommands.literal("tpwtpll")
-                            .then(ClientCommands.argument("x y z", CoordinateArgument.coordinateArgumentType())
-                            .executes(CommandHandler::tpwtpll)))
+                        .then(ClientCommands.literal("tpllto")
+                                .then(ClientCommands.argument("player name", CoordinateArgument.coordinateArgumentType())
+                                        .suggests(new TplltoSuggestionProvider())
+                                        .executes(CommandHandler::tpllto)))
 
-                    .then(ClientCommands.literal("tpllto")
-                            .then(ClientCommands.argument("player name", CoordinateArgument.coordinateArgumentType())
-                            .suggests(new TplltoSuggestionProvider())
-                            .executes(CommandHandler::tpllto)))
+                        .then(ClientCommands.literal("warp")
+                                .then(ClientCommands.argument("warp", CoordinateArgument.coordinateArgumentType())
+                                        .suggests(new WarpSuggestionProvider())
+                                        .executes(CommandHandler::warp)))
 
-                    .then(ClientCommands.literal("warp")
-                            .then(ClientCommands.argument("warp", CoordinateArgument.coordinateArgumentType())
-                            .suggests(new WarpSuggestionProvider())
-                            .executes(CommandHandler::warp)))
-
-                    .then(ClientCommands.literal("distortion")
-                            .executes(CommandHandler::distortionAtPlayer)
+                        .then(ClientCommands.literal("distortion")
+                                .executes(CommandHandler::distortionAtPlayer)
                                 .then(ClientCommands.argument("[latitude longitude]", CoordinateArgument.coordinateArgumentType())
-                                .executes(CommandHandler::distortionAtLocation)))
+                                        .executes(CommandHandler::distortionAtLocation)))
 
-                    .then(ClientCommands.literal("reloadclaims")
-                            .executes(CommandHandler::reloadclaims))
-        );});
+                        .then(ClientCommands.literal("reloadclaims")
+                                .executes(CommandHandler::reloadclaims))
+                ));
         //registerCommands();
     }
 
     private static int reloadclaims(CommandContext<FabricClientCommandSource> context) {
-        if (!ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF)) {
-            Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.claims.not-enabled").withStyle(ERROR_COLOR));
-            return 0;
+        if (!ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF)) {
+            context.getSource().getPlayer().sendSystemMessage(Component.translatable("omm.claims.not-enabled").withStyle(ERROR_COLOR));
+            return ERROR;
         }
         DrawableClaim.reloadClaimData(false, true, true);
-        return 0;
+        return SUCCESS;
     }
 
-    private static int distortionTeleport(double lat, double lon) {
+    private static int sendDistortionAtLocation(double lat, double lon, Player feedbackPlayer) {
         try {
             double[] distortion = Projection.getDistortion(lon, lat);
             String distString = UnitConvert.floorToPlace(Math.sqrt(Math.abs(distortion[0])), 10);
@@ -107,116 +108,68 @@ public class CommandHandler {
                     .withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.copy.click")))
             );
 
-            Minecraft.getInstance().player.sendSystemMessage(
-                Component.translatable("omm.text.distortion")
-                        .append(" \n")
-                        .append(distText)
-                        .append(" ± ")
-                        .append(errText)
-                        .append("°")
-                .withStyle(ChatFormatting.ITALIC).withStyle(FEEDBACK_COLOR));
+            feedbackPlayer.sendSystemMessage(
+                    Component.translatable("omm.text.distortion")
+                            .append(" \n")
+                            .append(distText)
+                            .append(" ± ")
+                            .append(errText)
+                            .append("°")
+                            .withStyle(ChatFormatting.ITALIC).withStyle(FEEDBACK_COLOR));
         } catch (CoordinateValueError e) {
-            Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.error.distortion").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
+            feedbackPlayer.sendSystemMessage(Component.translatable("omm.error.distortion").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
+            return ERROR;
         }
 
-        return 0;
+        return SUCCESS;
     }
 
     private static int distortionAtPlayer(CommandContext<FabricClientCommandSource> context) {
-        PlayerAttributes.updatePlayerAttributes(Minecraft.getInstance());
-        return distortionTeleport(PlayerAttributes.getLatitude(), PlayerAttributes.getLongitude());
+        PlayerAttributes.updatePlayerAttributes();
+        return sendDistortionAtLocation(PlayerAttributes.getLatitude(), PlayerAttributes.getLongitude(), context.getSource().getPlayer());
     }
 
     private static int distortionAtLocation(CommandContext<FabricClientCommandSource> context) {
-        double latitide;
+        double latitude;
         double longitude;
 
-        String[] coords = context.getArgument("[latitude longitude]", CoordinateValue.class).value.split(" ");
+        String[] coords = context.getArgument("[latitude longitude]", CoordinateValue.class).VALUE.split(" ");
         if (coords.length < 2) {
             context.getSource().sendFeedback(Component.translatable("omm.error.incomplete-coordinates").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
 
         try {
-            latitide = Double.parseDouble(coords[0]);
+            latitude = Double.parseDouble(coords[0]);
             longitude = Double.parseDouble(coords[1]);
         } catch (NumberFormatException e) {
             context.getSource().sendFeedback(Component.translatable("omm.error.formatted-coordinates").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
 
-        return distortionTeleport(latitide, longitude);
+        return sendDistortionAtLocation(latitude, longitude, context.getSource().getPlayer());
     }
-
-    /*
-    private static int distortion(CommandContext<FabricClientCommandSource> context) {
-        PlayerAttributes.updatePlayerAttributes(MinecraftClient.getInstance());
-        try {
-            double latitide;
-            double longitude;
-            if (!context.getArgument("[latitude longitude]", CoordinateValue.class).value.isBlank()) {
-
-                String[] coords = context.getArgument("[latitude longitude]", CoordinateValue.class).value.split(" ");
-                if (coords.length < 2) {
-                    context.getSource().sendFeedback(Text.translatable("omm.error.incomplete-coordinates").formatted(ERROR_COLOR).formatted(Formatting.ITALIC));
-                    return 0;
-                }
-
-                try {
-                    latitide = Double.parseDouble(coords[0]);
-                    longitude = Double.parseDouble(coords[1]);
-                } catch (NumberFormatException e) {
-                    context.getSource().sendFeedback(Text.translatable("omm.error.formatted-coordinates").formatted(ERROR_COLOR).formatted(Formatting.ITALIC));
-                    return 0;
-                }
-
-            } else {
-                latitide = PlayerAttributes.getLatitude();
-                longitude = PlayerAttributes.getLongitude();
-            }
-            double[] distortion = Projection.getDistortion(latitide, longitude);
-            MinecraftClient.getInstance().player.sendMessage(Text.literal(
-                    Text.translatable("omm.text.distortion").getString() + " \n" +
-                        UnitConvert.floorToPlace(Math.sqrt(Math.abs(distortion[0])), 10) +
-                        " ± " +
-                        UnitConvert.floorToPlace(Math.toDegrees(distortion[1]), 10) +
-                        "°"
-            ).formatted(Formatting.ITALIC).formatted(FEEDBACK_COLOR), false);
-        } catch (CoordinateValueError e) {
-            MinecraftClient.getInstance().player.sendMessage(Text.translatable("omm.error.distortion").formatted(ERROR_COLOR).formatted(Formatting.ITALIC), false);
-        }
-
-        return 0;
-    }
-     */
 
     private static int warp(CommandContext<FabricClientCommandSource> context) {
 
-        String warp = context.getArgument("warp", CoordinateValue.class).value;
+        String warp = context.getArgument("warp", CoordinateValue.class).VALUE;
 
         for (Waypoint waypoint : OmmMap.getWaypoints()) {
             if (waypoint.name.equals(warp)) {
-                Minecraft.getInstance().player.connection.sendCommand("tpll "+waypoint.latitude+" "+waypoint.longitude);
-                return 1;
+                context.getSource().getPlayer().connection.sendCommand("tpll " + waypoint.latitude + " " + waypoint.longitude);
+                return SUCCESS;
             }
         }
-        Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.key.execute.error.snap-angle").withStyle(ChatFormatting.RED).withStyle(ChatFormatting.ITALIC));
-        return 0;
+        context.getSource().getPlayer().sendSystemMessage(Component.translatable("omm.key.execute.error.snap-angle").withStyle(ChatFormatting.RED).withStyle(ChatFormatting.ITALIC));
+        return ERROR;
     }
 
     private static int tpllwtp(CommandContext<FabricClientCommandSource> context) {
-        /*
-        String altitude;
-        try { altitude = context.getArgument("altitude", String.class); }
-        catch (IllegalArgumentException e) { altitude = null; }
-        String lat = context.getArgument("latitude", CoordinateValue.class).value;
-        String lon = context.getArgument("longitude", CoordinateValue.class).value;
-         */
 
-        String[] coords = context.getArgument("latitude longitude [altitude]", CoordinateValue.class).value.split(" ");
+        String[] coords = context.getArgument("latitude longitude [altitude]", CoordinateValue.class).VALUE.split(" ");
         if (coords.length < 2) {
             context.getSource().sendFeedback(Component.translatable("omm.error.incomplete-coordinates").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
         String lat = coords[0];
         String lon = coords[1];
@@ -227,21 +180,14 @@ public class CommandHandler {
         double[] convertedCoords = UnitConvert.toDecimalDegrees(lat, lon);
         if (convertedCoords == null) {
             context.getSource().sendFeedback(Component.translatable("omm.error.formatted-coordinates").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
-        /*
-        context.getSource().sendFeedback(Text.literal("Called /omm sub1. Args:"));
-        context.getSource().sendFeedback(Text.literal(String.valueOf(lat)));
-        context.getSource().sendFeedback(Text.literal(String.valueOf(lon)));
-        if (Double.isNaN(altitude)) context.getSource().sendFeedback(Text.literal("No altitude argument"));
-        else context.getSource().sendFeedback(Text.literal(String.valueOf(context.getArgument("altitude", Double.class))));
-         */
 
         try {
             double[] coordsToTp = Projection.from_geo(convertedCoords[0], convertedCoords[1]);
             if (altitude == null) altitude = Double.toString(PlayersManager.getHighestPoint(coordsToTp[0], coordsToTp[1]));
             forceNoIntercept = true;
-            Minecraft.getInstance().player.connection.sendCommand("tp "+String.format("%.7f", coordsToTp[0])+" "+altitude+" "+String.format("%.7f", coordsToTp[1]));
+            context.getSource().getPlayer().connection.sendCommand("tp "+String.format("%.7f", coordsToTp[0])+" "+altitude+" "+String.format("%.7f", coordsToTp[1]));
             forceNoIntercept = false;
             return 1;
         } catch (CoordinateValueError e) {
@@ -253,11 +199,11 @@ public class CommandHandler {
     }
 
     private static int tpwtpll(CommandContext<FabricClientCommandSource> context) {
-        String[] xyzStrings = context.getArgument("x y z", CoordinateValue.class).value.split(" ");
+        String[] xyzStrings = context.getArgument("x y z", CoordinateValue.class).VALUE.split(" ");
 
-        LocalPlayer player = Minecraft.getInstance().player;
+        LocalPlayer player = context.getSource().getPlayer();
         double[] xyz = new double[3];
-        double[] xyzPlayer = new double[] {player.getX(), player.getY(), player.getZ()};
+        double[] xyzPlayer = new double[]{player.getX(), player.getY(), player.getZ()};
 
         try {
             for (int i = 0; i < 3; i++) {
@@ -270,47 +216,47 @@ public class CommandHandler {
             }
         } catch (NumberFormatException error) {
             context.getSource().sendFeedback(Component.translatable("omm.error.formatted-coordinates").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
 
         try {
             double[] coordsToTp = Projection.to_geo(xyz[0], xyz[2]);
             if (Double.isNaN(coordsToTp[0])) {
                 context.getSource().sendFeedback(Component.translatable("omm.error.out-of-bounds").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-                return 0;
+                return ERROR;
             }
-            player.connection.sendCommand("tpll "+String.format("%.7f", coordsToTp[0])+" "+String.format("%.7f", coordsToTp[1])+" "+xyz[1]);
-            return 1;
+            player.connection.sendCommand("tpll " + String.format("%.7f", coordsToTp[0]) + " " + String.format("%.7f", coordsToTp[1]) + " " + xyz[1]);
+            return SUCCESS;
         } catch (CoordinateValueError e) {
             context.getSource().sendFeedback(Component.translatable("omm.error.invalid-or-out-of-bounds").withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
-            return 0;
+            return ERROR;
         }
     }
 
     private static int tpllto(CommandContext<FabricClientCommandSource> context) {
-        String desiredPlayer = context.getArgument("player name", CoordinateValue.class).value.trim();
+        String desiredPlayer = context.getArgument("player name", CoordinateValue.class).VALUE.trim();
 
         for (MappablePlayer knownPlayer : PlayersManager.getMappablePlayers()) {
             if (knownPlayer.outOfBounds) continue;
             try {
                 if (Objects.equals(Objects.requireNonNull(knownPlayer.name).getString(), desiredPlayer)) {
                     double desiredY = knownPlayer.altitude;
-                    Minecraft.getInstance().player.connection.sendCommand("tpll "+String.format("%.7f", knownPlayer.latitude)+" "+String.format("%.7f", knownPlayer.longitude)+" "+desiredY);
-                    return 1;
+                    context.getSource().getPlayer().connection.sendCommand("tpll " + String.format("%.7f", knownPlayer.latitude) + " " + String.format("%.7f", knownPlayer.longitude) + " " + desiredY);
+                    return SUCCESS;
                 }
             } catch (NullPointerException e) {
                 OpenMineMapClient.debugMessages.add(Component.translatable("omm.notification.something-wrong").getString());
-                return 0;
+                return ERROR;
             }
         }
 
         context.getSource().sendFeedback(Component.literal(
                 Component.translatable("omm.error.cannot-find-player-start").getString()
-                    +desiredPlayer+
-                    Component.translatable("omm.error.cannot-find-player-end").getString()
+                        + desiredPlayer +
+                        Component.translatable("omm.error.cannot-find-player-end").getString()
         ).withStyle(ERROR_COLOR).withStyle(ChatFormatting.ITALIC));
 
-        return 1;
+        return SUCCESS;
     }
 
 }
@@ -318,11 +264,11 @@ public class CommandHandler {
 class TplltoSuggestionProvider implements SuggestionProvider<FabricClientCommandSource> {
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+    public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
         for (MappablePlayer knownPlayer : PlayersManager.getMappablePlayers()) {
             if (knownPlayer.outOfBounds) continue;
             String name = knownPlayer.name.getString();
-            if (name.equals(Minecraft.getInstance().player.getName().getString())) continue;
+            if (name.equals(context.getSource().getPlayer().getName().getString())) continue;
             builder.suggest(name);
         }
         return builder.buildFuture();
@@ -332,7 +278,7 @@ class TplltoSuggestionProvider implements SuggestionProvider<FabricClientCommand
 class WarpSuggestionProvider implements SuggestionProvider<FabricClientCommandSource> {
 
     @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) throws CommandSyntaxException {
+    public CompletableFuture<Suggestions> getSuggestions(CommandContext<FabricClientCommandSource> context, SuggestionsBuilder builder) {
 
         String existing = context.getInput().substring(10);
 

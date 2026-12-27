@@ -4,12 +4,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 public class Notification {
-    public Component text;
-    private double expirationTime;
+    private final double EXPIRATION_TIME;
+    private final Component TEXT;
 
     public Notification(Component text, double durationMs) {
-        this.text = text;
-        this.expirationTime = Util.getMillis() + durationMs;
+        this.TEXT = text;
+        this.EXPIRATION_TIME = Util.getMillis() + durationMs;
     }
 
     public Notification(Component text) {
@@ -17,7 +17,10 @@ public class Notification {
     }
 
     public int timeToExpirationMs() {
-        return (int) (expirationTime - Util.getMillis());
+        return (int) (EXPIRATION_TIME - Util.getMillis());
     }
 
+    public Component getText() {
+        return TEXT;
+    }
 }

@@ -1,10 +1,10 @@
 package net.mmly.openminemap.util;
 
 public class NamedLocation {
-    public double longitude;
-    public double latitude;
-    public String name;
-    public double angle;
+    public final double longitude;
+    public final double latitude;
+    public final String name;
+    public final double angle;
 
     public NamedLocation(String name, double latitude, double longitude, double angle) {
         this.name = name;

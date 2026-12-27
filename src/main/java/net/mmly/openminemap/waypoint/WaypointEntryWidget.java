@@ -6,29 +6,30 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.OpenMineMapClient;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.AnchorWidget;
-import net.mmly.openminemap.gui.RightClickMenu;
-import net.mmly.openminemap.gui.RightClickMenuType;
+import net.mmly.openminemap.gui.ContextMenu;
+import net.mmly.openminemap.gui.ContextMenuType;
 import net.mmly.openminemap.util.Waypoint;
 import net.mmly.openminemap.util.WaypointFile;
+import org.jspecify.annotations.NonNull;
 
 import java.time.Duration;
 
 public class WaypointEntryWidget extends AbstractWidget {
 
-    Waypoint waypoint;
-    Font renderer;
-    public static int scrollOffset;
+    private static final Font FONT = Minecraft.getInstance().font;
+    private static final int SELECTION_SIZE = 14;
+    private final Waypoint waypoint;
 
     private static final Identifier editId = Identifier.fromNamespaceAndPath("openminemap", "waypoints/gui/edit.png");
     private static final Identifier pinOnId = Identifier.fromNamespaceAndPath("openminemap", "waypoints/gui/pinon.png");
@@ -51,20 +52,15 @@ public class WaypointEntryWidget extends AbstractWidget {
     private AnchorWidget anchor;
     private int lastCheckedButton = 0;
 
-    private static final Component[] tooltipMessages = new Component[] {
+    private static final Component[] tooltipMessages = new Component[]{
             Component.translatable("omm.waypoints.button.edit"),
             Component.translatable("omm.waypoints.button.view"),
             Component.translatable("omm.waypoints.button.pin"),
     };
 
-    public static void setScroll(int scroll) {
-        scrollOffset = scroll;
-    }
-
-    public WaypointEntryWidget(Component message, Waypoint waypoint, Font textRenderer, boolean pinned, boolean visible) {
+    public WaypointEntryWidget(Component message, Waypoint waypoint, boolean pinned, boolean visible) {
         super(10, 0, 0, 20, message);
         this.waypoint = waypoint;
-        this.renderer = textRenderer;
         this.visibleWaypoint = visible;
         this.pinnedWaypoint = pinned;
     }
@@ -100,12 +96,12 @@ public class WaypointEntryWidget extends AbstractWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
 
         if (!anchor.drawNow) return;
 
-        mx = context.mouseX();
-        my = context.mouseY();
+        mx = graphics.mouseX();
+        my = graphics.mouseY();
 
         setX(anchor.getX());
         setY(anchor.getY());
@@ -113,7 +109,7 @@ public class WaypointEntryWidget extends AbstractWidget {
 
         int borderColor = WaypointScreen.instance.editingWaypointName.equals(waypoint.name) ? editingColor : (isFocused() ? selectedColor : (isHovered() ? hoverColor : idleColor));
 
-        context.blit(GuiPipeline.TEXTURED, waypoint.identifier, getX() + 3, getY() + 3, 0, 0, 14, 14, 14, 14);
+        graphics.blit(GuiPipeline.TEXTURED, waypoint.identifier, getX() + 3, getY() + 3, 0, 0, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE);
 
         int xMod = 0;
         selection = Selection.NONE;
@@ -122,43 +118,43 @@ public class WaypointEntryWidget extends AbstractWidget {
             setTooltipDelay(Duration.ofMillis(1000));
         }
         for (Identifier i : new Identifier[]{editId, visibleWaypoint ? viewOnId : viewOffId, pinnedWaypoint ? pinOnId : pinOffId}) {
-            context.blit(GuiPipeline.TEXTURED, i, getX() + width - 17 - (xMod * 16), getY() + 3, 0, 0, 14, 14, 14, 14);
-            if (mouseIsInArea(getX() + width - 17 - (xMod * 16), getY() + 3, 14, 14)) {
+            graphics.blit(GuiPipeline.TEXTURED, i, getX() + width - 17 - (xMod * 16), getY() + 3, 0, 0, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE, SELECTION_SIZE);
+            if (mouseIsInSelectionArea(getX() + width - 17 - (xMod * 16), getY() + 3)) { //fixme clicking not working
                 setTooltip(Tooltip.create(tooltipMessages[xMod]));
                 setTooltipDelay(Duration.ZERO);
                 selection = Selection.getById(xMod + 1);
-                if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
+                if (this.isHovered()) graphics.requestCursor(CursorTypes.POINTING_HAND);
 
             }
             xMod++;
         }
 
         if (!(
-                (getY() >= RightClickMenu.instance.getY() && getY() < RightClickMenu.instance.getBottom()) ||
-                (getBottom() < RightClickMenu.instance.getBottom() && getY() >= RightClickMenu.instance.getY())
-            )) {
-            context.enableScissor(0, 0, getX() + width - 52, Minecraft.getInstance().getWindow().getGuiScaledHeight());
-            context.text(renderer, WaypointScreen.instance.editingWaypointName.equals(waypoint.name) ? Component.translatable("omm.waypoints.editing").withStyle(ChatFormatting.BOLD) : Component.literal(waypoint.name), getX() + 23, getY() + (height / 2) - (renderer.lineHeight / 2), 0xFFFFFFFF, true);
-            context.disableScissor();
+                (getY() >= ContextMenu.getInstance().getY() && getY() < ContextMenu.getInstance().getBottom()) ||
+                        (getBottom() < ContextMenu.getInstance().getBottom() && getY() >= ContextMenu.getInstance().getY())
+        )) {
+            graphics.enableScissor(0, 0, getX() + width - 52, Minecraft.getInstance().getWindow().getGuiScaledHeight());
+            graphics.text(FONT, WaypointScreen.instance.editingWaypointName.equals(waypoint.name) ? Component.translatable("omm.waypoints.editing").withStyle(ChatFormatting.BOLD) : Component.literal(waypoint.name), getX() + 23, getY() + (height / 2) - (FONT.lineHeight / 2), 0xFFFFFFFF, true);
+            graphics.disableScissor();
         }
 
-        UContext.drawBorder(getX(), getY(), getWidth(), getHeight(), borderColor);
-        context.verticalLine(getX() + width - 52, getY(), getY() + height, borderColor);
-        context.verticalLine(getX() + 19, getY(), getY() + height, borderColor);
+        UGraphics.drawBorder(getX(), getY(), getWidth(), getHeight(), borderColor);
+        graphics.verticalLine(getX() + width - 52, getY(), getY() + height, borderColor);
+        graphics.verticalLine(getX() + 19, getY(), getY() + height, borderColor);
 
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput graphics) {
 
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
 
         if (lastCheckedButton == 1) {
-            RightClickMenu.enableMenu(
-                    RightClickMenuType.SCREEN_WAYPOINT,
+            ContextMenu.enableMenu(
+                    ContextMenuType.SCREEN_WAYPOINT,
                     getX(),
                     getY() + height,
                     this.waypoint
@@ -182,10 +178,9 @@ public class WaypointEntryWidget extends AbstractWidget {
         }
     }
 
-    private boolean mouseIsInArea(int x, int y, int width, int height) {
-        return mx >= x && my >= y && mx <= x + width && my <= y + height;
+    private boolean mouseIsInSelectionArea(int x, int y) {
+        return mx >= x && my >= y && mx <= x + SELECTION_SIZE && my <= y + SELECTION_SIZE;
     }
-
 }
 
 enum Selection {

@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "Generale",
-  "omm.config.category.overlays": "Overlay",
   "omm.config.category.tile-source": "Sorgente Tile",
   "omm.config.gui.exit-without-saving": "Esci senza Salvare",
   "omm.config.gui.next-source": "Sorgente Successiva",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "Direzioni",
   "omm.config.option.hover-names": "Mostra Nomi Hover",
   "omm.config.option.players": "Giocatori",
-  "omm.config.option.rcm-uses": "Utilizzo RCM",
   "omm.config.option.reverse-scroll": "Inverti Scorrimento",
   "omm.config.option.snap-angle": "Angolo Snap",
   "omm.config.option.zoom-strength": "Intensità Zoom",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "Mostra Indicatori Direzione su tutte le mappe",
   "omm.config.tooltip.hover-names": "Mostra nomi giocatori al passaggio mouse su giocatori nella mappa schermo pieno",
   "omm.config.tooltip.players": "Mostra Giocatori su tutte le mappe",
-  "omm.config.tooltip.rcm-uses": "Il comando usato per teletrasportarsi con Menu Click Destro Schermo Pieno.",
   "omm.config.tooltip.reverse-scroll": "Inverti la rotella del mouse.",
   "omm.config.tooltip.snap-angle": "Imposta un angolo che può essere agganciato con un tasto. Utile per linee rette. (Usa angolo Minecraft)",
   "omm.config.tooltip.tile-source": "Imposta URL personalizzata per caricare tile. Clicca per maggiori info.",

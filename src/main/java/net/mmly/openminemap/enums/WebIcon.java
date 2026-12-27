@@ -17,25 +17,24 @@ public enum WebIcon {
     MAPILLARY("Mapillary", "mpy"),
     LOOKMAP("Lookmap", "lm");
 
-    //public final Tooltip tooltip;
-    public final Component tooltipText;
-    public final String imageName;
-    public final Identifier icon;
-    public final Identifier highlight;
+    public final Component TEXT;
+    public final String IMG_NAME;
+    public final Identifier TEX_ICON;
+    public final Identifier TEX_HIGHLIGHT;
 
     public static final List<WebIcon> ORDERED_LIST = List.of(GOOGLE_MAPS, GOOGLE_EARTH, GOOGLE_EARTH_PRO, OPEN_STREET_MAP, YANDEX_MAPS, BING_MAPS, APPLE_MAPS, BUILD_THE_EARTH, MAPILLARY, LOOKMAP);
 
     WebIcon(String tooltipString, String imageName) {
-        this.imageName = imageName;
+        this.IMG_NAME = imageName;
         //this.tooltip = Tooltip.of(Text.of(tooltipString));
-        this.tooltipText = Component.nullToEmpty(tooltipString);
-        this.icon = Identifier.fromNamespaceAndPath("openminemap", "webicons/icons/" + imageName + ".png");
-        this.highlight = Identifier.fromNamespaceAndPath("openminemap", "webicons/selections/" + imageName + ".png");
+        this.TEXT = Component.nullToEmpty(tooltipString);
+        this.TEX_ICON = Identifier.fromNamespaceAndPath("openminemap", "webicons/icons/" + imageName + ".png");
+        this.TEX_HIGHLIGHT = Identifier.fromNamespaceAndPath("openminemap", "webicons/selections/" + imageName + ".png");
     }
 
     public static WebIcon getEnumFromName(String imageName) {
         for (WebIcon icon : WebIcon.values()) {
-            if (icon.imageName.equals(imageName)) return icon;
+            if (icon.IMG_NAME.equals(imageName)) return icon;
         }
         return null;
     }

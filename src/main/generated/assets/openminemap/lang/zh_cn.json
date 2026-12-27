@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "一般",
-  "omm.config.category.overlays": "覆盖物",
   "omm.config.category.tile-source": "图块资源",
   "omm.config.gui.exit-without-saving": "不保存并退出",
   "omm.config.gui.next-source": "下一个资源",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "朝向",
   "omm.config.option.hover-names": "悬停名称",
   "omm.config.option.players": "玩家",
-  "omm.config.option.rcm-uses": "传送指令",
   "omm.config.option.reverse-scroll": "反转滚轮",
   "omm.config.option.snap-angle": "吸附角",
   "omm.config.option.zoom-strength": "缩放强度",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "在所有地图上显示玩家朝向",
   "omm.config.tooltip.hover-names": "在全屏地图上将鼠标悬停在玩家身上时显示玩家名称",
   "omm.config.tooltip.players": "在所有地图上显示玩家",
-  "omm.config.tooltip.rcm-uses": "全屏地图的右键菜单中用来传送的指令。",
   "omm.config.tooltip.reverse-scroll": "反转鼠标滚轮缩放地图的方向。",
   "omm.config.tooltip.snap-angle": "设置一个可通过快捷键吸附的角度，用于辅助绘制直线。（使用 Minecraft 中的角度）",
   "omm.config.tooltip.tile-source": "设置欲加载图块的网址。点击了解更多信息。",

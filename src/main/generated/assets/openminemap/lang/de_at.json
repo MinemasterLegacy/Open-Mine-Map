@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "Allgemein",
-  "omm.config.category.overlays": "Overlays",
   "omm.config.category.tile-source": "Kachelquelle",
   "omm.config.gui.exit-without-saving": "Ohne Speichern beenden",
   "omm.config.gui.next-source": "Nächste Quelle",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "Richtungen",
   "omm.config.option.hover-names": "Namen beim Hover anzeigen",
   "omm.config.option.players": "Spieler",
-  "omm.config.option.rcm-uses": "RCM-Verwendung",
   "omm.config.option.reverse-scroll": "Scrollen umkehren",
   "omm.config.option.snap-angle": "Einrastwinkel",
   "omm.config.option.zoom-strength": "Zoom-Stärke",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "Richtungsanzeigen auf allen Karten zeigen",
   "omm.config.tooltip.hover-names": "Spielernamen beim Hover über Spieler in Vollbildkarte anzeigen",
   "omm.config.tooltip.players": "Spieler auf allen Karten anzeigen",
-  "omm.config.tooltip.rcm-uses": "Der Befehl zum Teleportieren über das Vollbild-Rechtsklick-Menü.",
   "omm.config.tooltip.reverse-scroll": "Mausrad umkehren.",
   "omm.config.tooltip.snap-angle": "Einen Winkel festlegen, der mit einer Taste einrastet. Hilft beim Zeichnen gerader Linien. (Minecraft-Winkel verwenden)",
   "omm.config.tooltip.tile-source": "Benutzerdefinierte URL für Kacheln festlegen. Klick für mehr Infos.",

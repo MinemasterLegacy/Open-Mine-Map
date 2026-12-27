@@ -22,17 +22,11 @@ public class WaypointFile {
     private static String worldName;
 
     public static void save() {
+        if (loadWasFailed) return;
         Gson gson = new Gson();
 
         try {
-
             try {
-
-                /*
-                WaypointObject waypoint = new WaypointObject(WorldType.SINGLEPLAYER, "pheenix", "abc", 10, 20, 0xFFFFFFFF, "diamond", 69.420);
-                WaypointObject w2 = new WaypointObject(WorldType.SINGLEPLAYER, "pheenix", "def", 40, 50, 0xFFFF0000, "diamond", 12.345);
-                WaypointObject[] waypoints = new WaypointObject[] {waypoint, w2};
-                 */
 
                 FileWriter writer = new FileWriter(waypointsFile);
 
@@ -42,12 +36,11 @@ public class WaypointFile {
                 writer.close();
 
             } catch (JsonSyntaxException e) {
-                OpenMineMap.LOGGER.error("Waypoints file save failed: "+e.getMessage());
+                OpenMineMap.LOGGER.error("Waypoints file save failed (syntax): {}", e.getMessage());
                 throw new WaypointFileFormatException();
             }
-
         } catch (IOException | WaypointFileFormatException e) {
-            OpenMineMap.LOGGER.error("Waypoints file save failed: "+e.getMessage());
+            OpenMineMap.LOGGER.error("Waypoints file save failed (IOError/format): {}", e.getMessage());
         }
     }
 
@@ -78,35 +71,22 @@ public class WaypointFile {
 
     }
 
-    /*
-    private static boolean establishWorldType() {
-        System.out.println("WorldType: " + MinecraftClient.getInstance().isInSingleplayer());
-        try {
-            worldName = MinecraftClient.getInstance().getCurrentServerEntry().name; //gets the server name if multiplayer, otherwise will fail
-            worldType = WorldType.MULTIPLAYER;
-        } catch (NullPointerException e) { //if fails, that must mean the world is singleplayer
-            try {
-                //get the save file name for singleplayer
-                worldName = MinecraftClient.getInstance().getServer().getSavePath(WorldSavePath.ROOT).getParent().getFileName().toString();
-                worldType = WorldType.SINGLEPLAYER;
-            } catch (NullPointerException ex) { //if both checks fail to product a name, load no waypoints and give an error in chat
-                OpenMineMap.LOGGER.warn("Unable to determine level identifier.");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-     */
     private static boolean establishWorldType() {
         worldType = Minecraft.getInstance().isLocalServer() ? WorldType.SINGLEPLAYER : WorldType.MULTIPLAYER;
-        try {
-            if (worldType == WorldType.SINGLEPLAYER) worldName = Minecraft.getInstance().getSingleplayerServer().getWorldPath(LevelResource.ROOT).getParent().getFileName().toString();
-            else worldName = Minecraft.getInstance().getCurrentServer().name;
-        } catch (NullPointerException e) {
-            OpenMineMap.LOGGER.warn("Unable to determine level identifier.");
-            return false;
+        if (worldType == WorldType.SINGLEPLAYER) {
+            if (Minecraft.getInstance().getSingleplayerServer() == null) {
+                OpenMineMap.LOGGER.error("Unable to determine singleplayer level identifier, \"null-singleplayer\" will be used instead");
+                worldName = "null";
+                return false;
+            }
+            worldName = Minecraft.getInstance().getSingleplayerServer().getWorldPath(LevelResource.ROOT).getParent().getFileName().toString();
+        } else {
+            if (Minecraft.getInstance().getCurrentServer() == null) {
+                OpenMineMap.LOGGER.error("Unable to determine multiplayer level identifier, \"null-multiplayer\" will be used instead");
+                worldName = "null";
+                return false;
+            }
+            worldName = Minecraft.getInstance().getCurrentServer().name;
         }
         return true;
     }
@@ -121,15 +101,16 @@ public class WaypointFile {
         }
 
         int amount = 0;
-        for (int i = 0; i < waypoints.length; i++) {
-            if (waypoints[i].world_name.equals(worldName) && worldType.name().toLowerCase().equals(waypoints[i].world_type)) amount++;
+        for (WaypointObject waypoint : waypoints) {
+            if (waypoint.world_name.equals(worldName) && worldType.name().toLowerCase().equals(waypoint.world_type))
+                amount++;
         }
 
         Waypoint[] wps = new Waypoint[amount];
         int j = 0;
-        for (int i = 0; i < waypoints.length; i++) {
-            if (waypoints[i].world_name.equals(worldName) && worldType.name().toLowerCase().equals(waypoints[i].world_type)) {
-                wps[j] = synthesizeWaypoint(waypoints[i]);
+        for (WaypointObject waypoint : waypoints) {
+            if (waypoint.world_name.equals(worldName) && worldType.name().toLowerCase().equals(waypoint.world_type)) {
+                wps[j] = synthesizeWaypoint(waypoint);
                 j++;
             }
         }
@@ -146,7 +127,7 @@ public class WaypointFile {
             i++;
         }
 
-        outputList[outputList.length-1] = new WaypointObject(worldType, worldName, name, lon, lat, color, style, angle, pinned, visible);
+        outputList[outputList.length - 1] = new WaypointObject(worldType, worldName, name, lon, lat, color, style, angle, pinned, visible);
         waypoints = outputList;
     }
 
@@ -172,7 +153,7 @@ public class WaypointFile {
         //will always be executed only on waypoints for the given world
         //returns false is something failed, which should cause the entry widget to revert to the previous state and throw an error
         for (WaypointObject waypoint : waypoints) {
-            if(isInThisWorld(waypoint) && waypoint.name.equals(name)) {
+            if (isInThisWorld(waypoint) && waypoint.name.equals(name)) {
                 waypoint.visible = visible;
                 setWaypointsOfThisWorld(false);
                 return true;
@@ -183,7 +164,7 @@ public class WaypointFile {
 
     public static boolean setWaypointPinned(String name, boolean pinned) {
         for (WaypointObject waypoint : waypoints) {
-            if(isInThisWorld(waypoint) && waypoint.name.equals(name)) {
+            if (isInThisWorld(waypoint) && waypoint.name.equals(name)) {
                 waypoint.pinned = pinned;
                 setWaypointsOfThisWorld(false);
                 return true;
@@ -214,7 +195,7 @@ public class WaypointFile {
     public static boolean overwriteWaypoint(String originalName, String newName, double lat, double lon, int color, double snapAngle, String type) {
         int i = 0;
         for (WaypointObject waypoint : waypoints) {
-            if(isInThisWorld(waypoint) && waypoint.name.equals(originalName)) {
+            if (isInThisWorld(waypoint) && waypoint.name.equals(originalName)) {
                 waypoints[i] = new WaypointObject(worldType, worldName, newName, lon, lat, color, type, snapAngle, waypoint.pinned, waypoint.visible);
                 setWaypointsOfThisWorld(false);
                 return true;
@@ -231,14 +212,14 @@ public class WaypointFile {
 }
 
 class WaypointObject {
-    String world_type;
-    String world_name;
-    String name;
-    double longitude;
-    double latitude;
-    int color;
-    String style;
-    double angle;
+    final String world_type;
+    final String world_name;
+    final String name;
+    final double longitude;
+    final double latitude;
+    final int color;
+    final String style;
+    final double angle;
     boolean pinned;
     boolean visible;
 
@@ -256,7 +237,7 @@ class WaypointObject {
     }
 }
 
-class WaypointFileFormatException extends Exception{
+class WaypointFileFormatException extends Exception {
     public WaypointFileFormatException() {
         super("Formatting error while reading waypoints.json");
     }

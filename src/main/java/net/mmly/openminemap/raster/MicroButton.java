@@ -9,7 +9,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.mmly.openminemap.config.ConfigScreen;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.enums.ButtonState;
 import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.util.ColorUtil;
@@ -22,7 +22,7 @@ public class MicroButton extends AbstractWidget {
     private RasterLayerWidget parentWidget;
     public final LayerType layerType;
     private boolean apiKeyNeeded = false;
-    private boolean disabaled = false;
+    private boolean disabled = false;
 
     private static final int DELETE_HOLD_DURATION_MS = 1000;
     private long deleteStartTime = -1;
@@ -35,10 +35,10 @@ public class MicroButton extends AbstractWidget {
 
     private void checkDisabled() {
         if (buttonFunction == MicroButtonFunction.UP) {
-            disabaled = RasterProvider.isTopOverlay(parentWidget.raster);
+            disabled = RasterProvider.isTopOverlay(parentWidget.raster);
         }
         if (buttonFunction == MicroButtonFunction.DOWN) {
-            disabaled = RasterProvider.isBottomOverlay(parentWidget.raster);
+            disabled = RasterProvider.isBottomOverlay(parentWidget.raster);
         }
     }
 
@@ -49,28 +49,27 @@ public class MicroButton extends AbstractWidget {
     @Override
     protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         if (this.isHovered()) {
-            context.requestCursor(disabaled ? CursorTypes.POINTING_HAND : CursorTypes.NOT_ALLOWED);
+            context.requestCursor(disabled ? CursorTypes.POINTING_HAND : CursorTypes.NOT_ALLOWED);
         }
     }
 
     public void draw(int mouseX, int mouseY) {
         checkDisabled();
-        if (!ButtonLayer.texturedButtons) UContext.drawButtonOnWidget(this, disabaled, isMouseOver(mouseX, mouseY));
-        UContext.drawTexture(
-                buttonFunction.getTexture(disabaled ? ButtonState.LOCKED : isMouseOver(mouseX, mouseY) ? ButtonState.HOVER : ButtonState.DEFAULT),
+        if (!ButtonLayer.texturedButtons) UGraphics.drawButtonOnWidget(this, disabled, isMouseOver(mouseX, mouseY));
+        UGraphics.drawTexture(
+                buttonFunction.getTexture(disabled ? ButtonState.LOCKED : isMouseOver(mouseX, mouseY) ? ButtonState.HOVER : ButtonState.DEFAULT),
                 getX(), getY(), width, height, 12, 12);
 
         if (apiKeyNeeded) {
             drawFlash();
-            if (parentWidget.isHovered()) UContext.getContext().setTooltipForNextFrame(
+            if (parentWidget.isHovered()) UGraphics.getContext().setTooltipForNextFrame(
                     Minecraft.getInstance().font,
                     Component.translatable("omm.raster.requires-api-key"),
                     mouseX,
                     mouseY
             );
-        }
-        else if (buttonFunction == MicroButtonFunction.DELETE) {
-            if (isMouseOver(mouseX, mouseY)) UContext.getContext().setTooltipForNextFrame(
+        } else if (buttonFunction == MicroButtonFunction.DELETE) {
+            if (isMouseOver(mouseX, mouseY)) UGraphics.getContext().setTooltipForNextFrame(
                     Minecraft.getInstance().font,
                     Component.translatable("omm.raster.hold-to-delete"),
                     mouseX,
@@ -79,11 +78,12 @@ public class MicroButton extends AbstractWidget {
             if (deleteStartTime != -1) parentWidget.setDeleteProgressPercent(deleteProgressPercent());
             if (!isMouseOver(mouseX, mouseY)) stopDeleteTimer(mouseX, mouseY);
         }
-        if (isMouseOver(mouseX, mouseY)) UContext.setCursorContext(disabaled ? CursorTypes.NOT_ALLOWED : CursorTypes.POINTING_HAND);
+        if (isMouseOver(mouseX, mouseY))
+            UGraphics.setCursorContext(disabled ? CursorTypes.NOT_ALLOWED : CursorTypes.POINTING_HAND);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 
@@ -95,19 +95,19 @@ public class MicroButton extends AbstractWidget {
         int alpha = Math.abs(((int) (Util.getEpochMillis() >>> 3) % 256) - 128);
         int color = ColorUtil.setAlpha(alpha, 0xFFFFFFFF);
         if (ButtonLayer.texturedButtons) {
-            UContext.fillZone(getX() + 1, getY(), getWidth() - 2, getHeight(), color);
-            UContext.fillZone(getX(), getY() + 1, 1, getHeight() - 2, color);
-            UContext.fillZone(getRight() - 1, getY() + 1, 1, getHeight() - 2, color);
+            UGraphics.fillZone(getX() + 1, getY(), getWidth() - 2, getHeight(), color);
+            UGraphics.fillZone(getX(), getY() + 1, 1, getHeight() - 2, color);
+            UGraphics.fillZone(getRight() - 1, getY() + 1, 1, getHeight() - 2, color);
         } else {
-            UContext.fillWidget(this, color);
+            UGraphics.fillWidget(this, color);
         }
 
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled
     ) {
-        if (disabaled) return;
+        if (disabled) return;
         Minecraft client = Minecraft.getInstance();
         switch (buttonFunction) {
             case EDIT: {
@@ -169,16 +169,18 @@ public class MicroButton extends AbstractWidget {
     private void stopDeleteTimer(double mouseX, double mouseY) {
         if (isMouseOver(mouseX, mouseY) && deleteProgressPercent() == 1f) {
             RasterProvider.deleteCustomRaster(parentWidget.raster);
-            if (Minecraft.getInstance().gui.screen() instanceof BaseRasterScreen) Minecraft.getInstance().gui.setScreen(new BaseRasterScreen(false));
-            if (Minecraft.getInstance().gui.screen() instanceof OverlayRasterScreen) Minecraft.getInstance().gui.setScreen(new OverlayRasterScreen(false));
+            if (Minecraft.getInstance().gui.screen() instanceof BaseRasterScreen)
+                Minecraft.getInstance().gui.setScreen(new BaseRasterScreen(false));
+            if (Minecraft.getInstance().gui.screen() instanceof OverlayRasterScreen)
+                Minecraft.getInstance().gui.setScreen(new OverlayRasterScreen(false));
         }
         parentWidget.setDeleteProgressPercent(0f);
         deleteStartTime = -1;
     }
 
     @Override
-    public void onRelease(MouseButtonEvent click) {
-        super.onRelease(click);
-        stopDeleteTimer(click.x(), click.y());
+    public void onRelease(@NonNull MouseButtonEvent event) {
+        super.onRelease(event);
+        stopDeleteTimer(event.x(), event.y());
     }
 }

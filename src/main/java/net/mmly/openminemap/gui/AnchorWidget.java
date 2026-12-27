@@ -7,6 +7,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.NonNull;
 
 public class AnchorWidget extends ObjectSelectionList.Entry<AnchorWidget> {
 
@@ -14,7 +15,7 @@ public class AnchorWidget extends ObjectSelectionList.Entry<AnchorWidget> {
     public boolean drawNow = false;
 
     @Override
-    public Component getNarration() {
+    public @NonNull Component getNarration() {
         return Component.nullToEmpty("");
     }
 
@@ -23,33 +24,33 @@ public class AnchorWidget extends ObjectSelectionList.Entry<AnchorWidget> {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        return widget.mouseClicked(click, doubled);
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
+        return widget.mouseClicked(event, doubled);
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
-        return widget.mouseDragged(click, offsetX, offsetY);
+    public boolean mouseDragged(@NonNull MouseButtonEvent event, double offsetX, double offsetY) {
+        return widget.mouseDragged(event, offsetX, offsetY);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
-        return widget.mouseReleased(click);
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
+        return widget.mouseReleased(event);
     }
 
     @Override
-    public boolean charTyped(CharacterEvent input) {
-        return widget.charTyped(input);
+    public boolean charTyped(@NonNull CharacterEvent event) {
+        return widget.charTyped(event);
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
-        return widget.keyPressed(input);
+    public boolean keyPressed(@NonNull KeyEvent event) {
+        return widget.keyPressed(event);
     }
 
     @Override
-    public boolean keyReleased(KeyEvent input) {
-        return widget.keyReleased(input);
+    public boolean keyReleased(@NonNull KeyEvent event) {
+        return widget.keyReleased(event);
     }
 
     @Override
@@ -63,10 +64,9 @@ public class AnchorWidget extends ObjectSelectionList.Entry<AnchorWidget> {
     }
 
     @Override
-    public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
+    public void extractContent(@NonNull GuiGraphicsExtractor graphics, boolean hovered) {
         drawNow = true;
         widget.extractRenderState(graphics);
         drawNow = false;
-        //context.fill(getX(), getY(), getX() + getWidth(), getX() + getHeight(), 0x80FF0000);
     }
 }

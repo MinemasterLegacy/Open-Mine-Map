@@ -13,22 +13,21 @@ import net.mmly.openminemap.raster.LayerType;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
 import net.mmly.openminemap.util.TileUrlFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
 public class AttributionLayer extends AbstractWidget {
 
-    public final int textWidth;
-    private String visibleAttribution; // does *not* contain curly braces
     private String fullAttribution; // does contain curly braces
     private int hoveredZone = -1;
     private int oldScreenWidth = 0;
 
-    ArrayList<ArrayList<String>> words = new ArrayList<>();
-    ArrayList<int[]> clickZones = new ArrayList<>();
-    ArrayList<Integer> clickLinkPointers = new ArrayList<>();
-    ArrayList<String> attributionLinks = new ArrayList<>();
+    private final ArrayList<ArrayList<String>> words = new ArrayList<>();
+    private final ArrayList<int[]> clickZones = new ArrayList<>();
+    private final ArrayList<Integer> clickLinkPointers = new ArrayList<>();
+    private final ArrayList<String> attributionLinks = new ArrayList<>();
 
     private static final int LINK_COLOR = 0xFF548AF7;
     public static final int LINE_HEIGHT = 16;
@@ -55,14 +54,12 @@ public class AttributionLayer extends AbstractWidget {
         attributionLinks.add(TileUrlFile.osmAttributionUrl);
 
         fullAttribution = String.join(" | ", attributionStrings);
-        visibleAttribution = fullAttribution.replace("{", "").replace("}", "");
     }
 
     public AttributionLayer(int x, int y, int width, int height) {
         super(x, y, width, height, Component.empty());
         TileUrlFile.initOsmAttribution();
         setAttributionInfo();
-        textWidth = Minecraft.getInstance().font.width(visibleAttribution);
         SPACE_WIDTH = Minecraft.getInstance().font.width(" ");
     }
 
@@ -139,13 +136,14 @@ public class AttributionLayer extends AbstractWidget {
             if (zone[1] <= xOffset && xOffset < zone[2]) {
                 if (hoveredZone == clickLinkPointers.get(i)) return SelectState.HOVER;
                 else return SelectState.LINK;
-            };
+            }
         }
         return SelectState.NONE;
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
+    }
 
     private void calculateSelection(double mouseX, double mouseY) {
         if (!isHovered()) {
@@ -189,7 +187,7 @@ public class AttributionLayer extends AbstractWidget {
                     builder = new StringBuilder();
                 }
                 if (inLink) {
-                    clickZones.add(new int[] {line, linkStartX, lineWidth - textRenderer.width(builder.toString())});
+                    clickZones.add(new int[]{line, linkStartX, lineWidth - textRenderer.width(builder.toString())});
                     if (clickZones.getLast()[1] == clickZones.getLast()[2]) {
                         clickZones.remove(clickZones.getLast());
                     } else {
@@ -210,7 +208,7 @@ public class AttributionLayer extends AbstractWidget {
                 builder = new StringBuilder();
                 lineWidth += textRenderer.width(Character.toString(c));
             } else if (c == '}') {
-                clickZones.add(new int[] {line, linkStartX, lineWidth});
+                clickZones.add(new int[]{line, linkStartX, lineWidth});
                 clickLinkPointers.add(linkPointer++);
                 inLink = false;
             } else {
@@ -222,38 +220,10 @@ public class AttributionLayer extends AbstractWidget {
         if (!builder.toString().isBlank()) {
             words.getLast().add(builder.toString());
         }
-
-        /*
-        System.out.println(Arrays.toString(words.toArray()));
-        System.out.println(Arrays.deepToString(clickZones.toArray()));
-
-        System.out.println();
-        for (ArrayList<String> lineArray : words) {
-            System.out.print(" ");
-            for (String s : lineArray) {
-                System.out.print(s + " ");
-            }
-            System.out.println();
-        }
-
-        System.out.println();
-        linkPointer = 0;
-        for (int[] zone : clickZones) {
-            System.out.print(clickLinkPointers.get(linkPointer++));
-            for (int i = 0; i < zone[1]; i++) {
-                System.out.print(" ");
-            }
-            for (int i = 0; i < zone[2] - zone[1]; i++) {
-                System.out.print("=");
-            }
-            System.out.println();
-        }
-
-         */
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         if (hoveredZone == -1) return;
         String link = attributionLinks.get(hoveredZone);
         MapScreen.openLinkScreen(link, new MapScreen(), true);

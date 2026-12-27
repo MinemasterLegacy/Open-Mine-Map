@@ -9,8 +9,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.WarningScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.OpenMineMap;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 public class RasterWarningScreen extends WarningScreen {
 
@@ -26,17 +28,21 @@ public class RasterWarningScreen extends WarningScreen {
     }
 
     @Override
-    protected Layout addFooterButtons() {
+    protected @NonNull Layout addFooterButtons() {
         LinearLayout directionalLayoutWidget = LinearLayout.horizontal().spacing(8);
-        directionalLayoutWidget.addChild(Button.builder(CommonComponents.GUI_PROCEED, (button) -> {
-            if (this.stopShowing.selected()) {
-                ConfigOptions._RASTER_WARNING_ACCEPTED.write("true");
-                ConfigFile.writeToFile();
+        directionalLayoutWidget.addChild(Button.builder(CommonComponents.GUI_PROCEED, (_) -> {
+            if (this.stopShowing == null) {
+                OpenMineMap.LOGGER.error("Could not determine stop showing preference: Checkbox is null!");
+            } else {
+                if (this.stopShowing.selected()) {
+                    ConfigOption._RASTER_WARNING_ACCEPTED.write("true");
+                    ConfigFile.writeToFile();
+                }
             }
 
             this.minecraft.gui.setScreen(new CreateRasterScreen(null));
         }).build());
-        directionalLayoutWidget.addChild(Button.builder(CommonComponents.GUI_BACK, (button) -> this.onClose()).build());
+        directionalLayoutWidget.addChild(Button.builder(CommonComponents.GUI_BACK, (_) -> this.onClose()).build());
         return directionalLayoutWidget;
     }
 

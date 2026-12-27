@@ -10,6 +10,7 @@ import net.mmly.openminemap.OpenMineMapClient;
 import net.mmly.openminemap.enums.TileUrlErrorType;
 import net.mmly.openminemap.map.TileManager;
 import net.mmly.openminemap.raster.LayerType;
+import org.jspecify.annotations.Nullable;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -37,18 +38,24 @@ public class TileUrlFile {
             "OpenStreetMap",
             "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
             "",
-            new String[] {
-                "https://openstreetmap.org/copyright"
+            new String[]{
+                    "https://openstreetmap.org/copyright"
             },
-            "base"
+            LayerType.BASE
     );
+    private static final String DEFAULT_FILE_TEXT =
+                """
+                    {
+                        "sources": []
+                    }
+                """;
 
     private static boolean createDefaultFile(File file) {
         if (renameOldFile()) return true;
-       try {
+        try {
             if (!file.createNewFile()) throw new IOException();
             FileWriter writer = new FileWriter(rasterFile);
-            writer.write(getDefaultFileText());
+            writer.write(DEFAULT_FILE_TEXT);
             writer.close();
             return true;
         } catch (IOException e) {
@@ -67,10 +74,8 @@ public class TileUrlFile {
             Files.copy(tileSourcesFile.toPath(), rasterFile.toPath());
 
             //rename old raster file
-            tileSourcesOldFile.createNewFile();
-            tileSourcesFile.renameTo(tileSourcesOldFile);
-
-            return true;
+            if (!tileSourcesOldFile.createNewFile()) return false;
+            return tileSourcesFile.renameTo(tileSourcesOldFile);
         } catch (IOException e) {
             return false;
         }
@@ -92,8 +97,6 @@ public class TileUrlFile {
             TileUrlFile.establishRasterProviders();
         } catch (TileUrlFileFormatException | IOException | NullPointerException ignored) {
             //do nothing, will try again next requester cycle
-            //ignored.printStackTrace();
-            //System.out.println("failed cycle");
             loadFailed = true;
             OpenMineMap.LOGGER.warn("Raster Providers failed to load, will fallback to default settings");
             addApplicableErrors();
@@ -110,10 +113,11 @@ public class TileUrlFile {
             String name;
             if (errorUrl == null) {
                 name = ": ";
-            } else if (errorUrl.name == null)  {
+            } else if (errorUrl.name == null) {
                 name = ": ";
-            } else name = " - " + Component.translatable("omm.error.tile-url.parse").getString() +" "+ errorUrl.name + ": ";
-            OpenMineMapClient.debugMessages.add(debugStart.getString() + name + Component.translatable(loadError.translationKey).getString());
+            } else
+                name = " - " + Component.translatable("omm.error.tile-url.parse").getString() + " " + errorUrl.name + ": ";
+            OpenMineMapClient.debugMessages.add(debugStart.getString() + name + Component.translatable(loadError.TRANSLATION_KEY).getString());
         }
     }
 
@@ -143,8 +147,7 @@ public class TileUrlFile {
             RasterProvider.initCustomRasters(tileUrlArray);
 
         } catch (IOException | TileUrlFileFormatException e) {
-            OpenMineMap.LOGGER.error("Custom Rasters failed to load: ");
-            e.printStackTrace();
+            OpenMineMap.LOGGER.error("Custom Rasters failed to load: {}", e.getMessage());
             throw e;
         }
 
@@ -160,7 +163,6 @@ public class TileUrlFile {
                 }
                 tileUrlArray = loadRasters(file.get().open(), true);
             } catch (JsonSyntaxException e) {
-                e.printStackTrace();
                 setError(TileUrlErrorType.MALFORMED_JSON_FILE, null);
                 throw new TileUrlFileFormatException();
             }
@@ -177,8 +179,7 @@ public class TileUrlFile {
 
         } catch (TileUrlFileFormatException | IOException | NullPointerException e) {
             //urlPresets = new TileUrl[]{};
-            OpenMineMap.LOGGER.error("Raster Presets failed to load: ");
-            e.printStackTrace();
+            OpenMineMap.LOGGER.error("Raster Presets failed to load: {}", e.getMessage());
             throw e;
         }
     }
@@ -203,7 +204,8 @@ public class TileUrlFile {
         return newUrls;
     }
 
-    private static TileUrl[] loadRasters(InputStream stream, boolean isPreset) throws TileUrlFileFormatException {
+    @SuppressWarnings("rawtypes")
+    private static TileUrl[] loadRasters(InputStream stream, boolean isPreset) {
         Gson gson = new Gson();
         Map returnedResult;
 
@@ -229,12 +231,12 @@ public class TileUrlFile {
     private static TileUrl tileUrlOf(JsonObject raster, boolean isPreset) {
         try {
             if (isPreset) return new TileUrl(
-                   raster.get("templateId").getAsInt(),
-                   raster.get("name").getAsString(),
-                   raster.get("source_url").getAsString(),
-                   raster.get("attribution").getAsString(),
-                   arrayOf(raster.get("attribution_links").getAsJsonArray()),
-                   LayerType.BASE.toString()
+                    raster.get("templateId").getAsInt(),
+                    raster.get("name").getAsString(),
+                    raster.get("source_url").getAsString(),
+                    raster.get("attribution").getAsString(),
+                    arrayOf(raster.get("attribution_links").getAsJsonArray()),
+                    LayerType.BASE
             );
 
             //added to account for pre-overlay preset rasters
@@ -248,22 +250,23 @@ public class TileUrlFile {
             }
 
             if (raster.get("name") != null) return new TileUrl(
-                   raster.get("name").getAsString(),
-                   raster.get("source_url").getAsString(),
-                   raster.get("attribution").getAsString(),
-                   arrayOf(raster.get("attribution_links").getAsJsonArray()),
-                   raster.get("layerType").getAsString()
+                    raster.get("name").getAsString(),
+                    raster.get("source_url").getAsString(),
+                    raster.get("attribution").getAsString(),
+                    arrayOf(raster.get("attribution_links").getAsJsonArray()),
+                    raster.get("layerType").getAsString()
             );
 
-        } catch (NullPointerException ignored) {}
-        
+        } catch (NullPointerException ignored) {
+        }
+
         String urlName;
         try {
             urlName = raster.get("name").getAsString();
         } catch (NullPointerException e) {
             urlName = "unknown";
         }
-        OpenMineMap.LOGGER.warn("Ignoring unparseable raster provider \"" + urlName + "\".");
+        OpenMineMap.LOGGER.warn("Ignoring unparseable raster provider \"{}\".", urlName);
 
         return null;
     }
@@ -286,15 +289,16 @@ public class TileUrlFile {
     }
 
     /// Check a raster provider to see if it is valid, returns an error as an enum if not
+    @SuppressWarnings("deprecation")
     public static TileUrlErrorType checkValidityOf(TileUrl raster, TileUrl nameIgnoredRaster) {
         //check for null values
         if (raster == null) {
             return TileUrlErrorType.NULL_TILE_URL;
         }
         if (raster.name == null ||
-            raster.attribution == null ||
-            raster.source_url == null ||
-            raster.attribution_links == null
+                raster.attribution == null ||
+                raster.source_url == null ||
+                raster.attribution_links == null
         ) return TileUrlErrorType.NULL_VALUE;
 
         //Check for invalid characters
@@ -303,16 +307,9 @@ public class TileUrlFile {
         }
 
         //Check for duplicate names
-        TileUrl match = null;
-        for (TileUrl customRaster : RasterProvider.getCustomRasters()) {
-            if (customRaster.name.toLowerCase(Locale.US).equals(raster.name.toLowerCase(Locale.US))) match = customRaster;
-        }
-        for (TileUrl presetRaster : RasterProvider.getPresetRasters()) {
-            if (presetRaster.name.toLowerCase(Locale.US).equals(raster.name.toLowerCase(Locale.US))) match = presetRaster;
-        }
-        if (raster.name.toLowerCase(Locale.US).equals(TileUrl.generatedLayerUrl.name)) match = TileUrl.generatedLayerUrl;
+        TileUrl match = checkForMatchOf(raster);
 
-        // if the mathching raster is meant to be ignored, ignore it, otherwise return error
+        // if the matching raster is meant to be ignored, ignore it, otherwise return error
         if (match != null) {
             if (!(nameIgnoredRaster != null && match.dataIsEqual(nameIgnoredRaster))) {
                 return TileUrlErrorType.DUPLICATE_NAME;
@@ -320,9 +317,12 @@ public class TileUrlFile {
         }
 
         //check for zoom, x, and y fields
-        if (raster.source_url.replaceAll("\\{x}", "").length() == raster.source_url.length()) return TileUrlErrorType.MISSING_X_POSITION_FIELD;
-        if (raster.source_url.replaceAll("\\{y}", "").length() == raster.source_url.length()) return TileUrlErrorType.MISSING_Y_POSITION_FIELD;
-        if (raster.source_url.replaceAll("\\{z}", "").length() == raster.source_url.length()) return TileUrlErrorType.MISSING_ZOOM_FIELD;
+        if (raster.source_url.replaceAll("\\{x}", "").length() == raster.source_url.length())
+            return TileUrlErrorType.MISSING_X_POSITION_FIELD;
+        if (raster.source_url.replaceAll("\\{y}", "").length() == raster.source_url.length())
+            return TileUrlErrorType.MISSING_Y_POSITION_FIELD;
+        if (raster.source_url.replaceAll("\\{z}", "").length() == raster.source_url.length())
+            return TileUrlErrorType.MISSING_ZOOM_FIELD;
 
         //check for invalid urls
         try {
@@ -344,11 +344,11 @@ public class TileUrlFile {
         for (char c : raster.source_url.toCharArray()) {
             if (c == '{') {
                 if (!inBrackets) inBrackets = true;
-                 else return TileUrlErrorType.INVALID_SOURCE_URL_BRACKET_PLACEMENT;
+                else return TileUrlErrorType.INVALID_SOURCE_URL_BRACKET_PLACEMENT;
             }
             if (c == '}') {
                 if (inBrackets) inBrackets = false;
-                 else return TileUrlErrorType.INVALID_SOURCE_URL_BRACKET_PLACEMENT;
+                else return TileUrlErrorType.INVALID_SOURCE_URL_BRACKET_PLACEMENT;
             }
         }
         if (inBrackets) return TileUrlErrorType.INVALID_SOURCE_URL_BRACKET_PLACEMENT;
@@ -373,48 +373,28 @@ public class TileUrlFile {
         return TileUrlErrorType.NO_ERROR;
     }
 
+    private static @Nullable TileUrl checkForMatchOf(TileUrl raster) {
+        TileUrl match = null;
+        for (TileUrl customRaster : RasterProvider.getCustomRasters()) {
+            if (customRaster.name.toLowerCase(Locale.US).equals(raster.name.toLowerCase(Locale.US)))
+                match = customRaster;
+        }
+        for (TileUrl presetRaster : RasterProvider.getPresetRasters()) {
+            if (presetRaster.name.toLowerCase(Locale.US).equals(raster.name.toLowerCase(Locale.US)))
+                match = presetRaster;
+        }
+        if (raster.name.toLowerCase(Locale.US).equals(TileUrl.generatedLayerUrl.name))
+            match = TileUrl.generatedLayerUrl;
+        return match;
+    }
+
+    // todo keep for usage in old directory deletion
     public static TileUrl getUrlByName(String name) {
         for (TileUrl url : tileUrls) {
             if (url.name.equals(name)) return url;
         }
         return null;
     }
-
-    private static String getDefaultFileText() {
-        return """
-            {
-                "sources": []
-            }
-        """;
-    }
-    /*
-    private static String getDefaultFileText() {
-        return """
-                {
-                  "sources": [
-                    {
-                      "name": "Humanitarian",
-                      "source_url": "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",
-                      "attribution": "Tiles style by {Humanitarian OpenStreetMap Team} hosted by {OpenStreetMap France.}",
-                      "attribution_links": [
-                        "https://www.hotosm.org",
-                        "https://www.openstreetmap.fr"
-                      ]
-                    },
-                    {
-                      "name": "CyclOSM",
-                      "source_url": "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
-                      "attribution": "{Leaflet} | {CyclOSM}",
-                      "attribution_links": [
-                        "https://leafletjs.com",
-                        "https://www.cyclosm.org"
-                      ]
-                    }
-                  ]
-                }""";
-    }
-
-     */
 
     public static void saveCustomRastersToFile() {
         if (loadFailed) return;
@@ -424,14 +404,13 @@ public class TileUrlFile {
             writer.write(gson.toJson(new RasterSources(CustomUrl.ofUrls(RasterProvider.getCustomRasters()))));
             writer.close();
         } catch (IOException | JsonParseException e) {
-            OpenMineMap.LOGGER.error("Unable to write rasters to tileSources.json: ");
-            e.printStackTrace();
+            OpenMineMap.LOGGER.error("Unable to write rasters to tileSources.json: {}", e.getMessage());
         }
     }
 }
 
 class RasterSources {
-    ArrayList<CustomUrl> sources;
+    final ArrayList<CustomUrl> sources;
 
     RasterSources(ArrayList<CustomUrl> sources) {
         this.sources = sources;
@@ -439,11 +418,11 @@ class RasterSources {
 }
 
 class CustomUrl {
-    String name;
-    String source_url;
-    String attribution;
-    String[] attribution_links;
-    String layerType;
+    final String name;
+    final String source_url;
+    final String attribution;
+    final String[] attribution_links;
+    final String layerType;
 
     CustomUrl(TileUrl tileUrl) {
         name = tileUrl.name;
@@ -465,12 +444,6 @@ class CustomUrl {
 class TileUrlFileFormatException extends Exception { //done
     public TileUrlFileFormatException() {
         super("Formatting error while reading rasters.json");
-    }
-}
-
-class RasterLoadException extends Exception {
-    public RasterLoadException() {
-        super("Raster Providers failed to initialize");
     }
 }
 

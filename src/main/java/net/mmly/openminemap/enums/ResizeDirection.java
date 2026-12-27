@@ -10,31 +10,31 @@ public enum ResizeDirection {
     RIGHT_COMPASS(false),
     LEFT_COMPASS(false);
 
-    public final Identifier identifier;
-    private final boolean isVertical;
+    public final Identifier TEXTURE;
+    private final boolean IS_VERTICAL;
 
     ResizeDirection(boolean isVertical) {
-        this.isVertical = isVertical;
-        identifier = isVertical ?
+        this.IS_VERTICAL = isVertical;
+        TEXTURE = isVertical ?
                 Identifier.fromNamespaceAndPath("openminemap", "resizevertical.png") :
                 Identifier.fromNamespaceAndPath("openminemap", "resizehorizontal.png");
 
     }
 
     public boolean isVertical() {
-        return this.isVertical;
+        return this.IS_VERTICAL;
     }
 
     public boolean isHorizontal() {
-        return !this.isVertical;
+        return !this.IS_VERTICAL;
     }
 
     public int width() {
-        return isVertical ? 20 : 7;
+        return IS_VERTICAL ? 20 : 7;
     }
 
     public int height() {
-        return isVertical ? 7 : 20;
+        return IS_VERTICAL ? 7 : 20;
     }
 
 }

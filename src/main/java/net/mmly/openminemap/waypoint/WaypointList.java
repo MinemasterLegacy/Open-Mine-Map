@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.mmly.openminemap.gui.AnchorWidget;
+import org.jspecify.annotations.NonNull;
 
 public class WaypointList extends AbstractSelectionList<AnchorWidget> {
 
@@ -15,33 +16,33 @@ public class WaypointList extends AbstractSelectionList<AnchorWidget> {
         super(minecraftClient, width, height, y, itemHeight);
     }
 
-    public void restoreScroll() {
+    public void restoreScroll() { //todo use this
         setScrollAmount(savedScrollAmount);
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
         this.setFocused(null);
-        return super.mouseClicked(click, doubled);
+        return super.mouseClicked(event, doubled);
     }
 
     @Override
-    public int addEntry(AnchorWidget entry) {
+    public int addEntry(@NonNull AnchorWidget entry) {
         return super.addEntry(entry);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 
     @Override
-    protected void extractSelection(GuiGraphicsExtractor guiGraphics, AnchorWidget entry, int i) {
+    protected void extractSelection(@NonNull GuiGraphicsExtractor graphics, @NonNull AnchorWidget entry, int i) {
         //do nothing
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
         super.extractWidgetRenderState(context);
         savedScrollAmount = scrollAmount();
     }

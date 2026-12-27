@@ -10,9 +10,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.mmly.openminemap.OpenMineMapClient;
 import net.mmly.openminemap.draw.Justify;
-import net.mmly.openminemap.draw.UContext;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.draw.UGraphics;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.map.LoadableTile;
@@ -23,6 +24,7 @@ import net.mmly.openminemap.util.ColorUtil;
 import net.mmly.openminemap.util.RasterApiKeysFile;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
+import org.jspecify.annotations.NonNull;
 
 import java.util.Locale;
 
@@ -93,12 +95,12 @@ public class RasterLayerWidget extends AbstractWidget {
             );
             else if (!RasterScreen.backgroundTiles.containsKey(textureKey)) { //if custom, load from cache files
                 RasterScreen.backgroundTiles.put(textureKey, TileManager.getLoadingIdentifier());
-                new TileLoader(new LoadableTile[] {
+                new TileLoader(new LoadableTile[]{
                         new LoadableTile(
                                 0, 0, 0, url,
                                 TileManager.getKey(0, 0, 0, raster.identifierString)
                         )
-                }, RegisterableTile.RASTER_SCREEN).updateBackgoundColor(false).setFileMayBeNull(true).start();
+                }, RegisterableTile.RASTER_SCREEN).updateBackgroundColor(false).setFileMayBeNull(true).start();
 
             }
 
@@ -132,14 +134,15 @@ public class RasterLayerWidget extends AbstractWidget {
 
     private Identifier getBackgroundTexture() {
         if (isAddButton) return Identifier.fromNamespaceAndPath("openminemap", "customtile.png"); //for the add option
-        if (layerType == LayerType.LOCAL_GEN) return Identifier.fromNamespaceAndPath("openminemap", "icon-texture.png"); //for the generated overlays option
+        if (layerType == LayerType.LOCAL_GEN)
+            return Identifier.fromNamespaceAndPath("openminemap", "icon-texture.png"); //for the generated overlays option
         Identifier texture = RasterScreen.backgroundTiles.get(textureKey); // for custom layers
         if (texture == null) return TileManager.getErrorIdentifier(layerType);
         else return texture;
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 
@@ -186,29 +189,32 @@ public class RasterLayerWidget extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (!anchor.drawNow) return;
 
-        updatePositions(context.mouseX());
+        updatePositions(graphics.mouseX());
 
         drawBackground(getBackgroundTexture());
 
-        UContext.borderWidget(this, isFocused() ? outlineFocusColor : outlineBaseColor);
-        if (raster != null) if (!raster.isPreset()) UContext.borderWidget(this, isFocused() ? outlineFocusColor : outlineBaseColor);
+        UGraphics.borderWidget(this, isFocused() ? outlineFocusColor : outlineBaseColor);
+        if (raster != null)
+            if (!raster.isPreset()) UGraphics.borderWidget(this, isFocused() ? outlineFocusColor : outlineBaseColor);
 
-        if (Minecraft.getInstance().gui.screen() instanceof BaseRasterScreen && isHovered()) UContext.borderWidget(this, 0xFFFFFFFF);
+        if (Minecraft.getInstance().gui.screen() instanceof BaseRasterScreen && isHovered())
+            UGraphics.borderWidget(this, 0xFFFFFFFF);
 
         if (isAddButton) {
-            UContext.drawJustifiedText(getMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + (getHeight() / 2) - 4,0xFFFFFCA8, true);
-            UContext.borderWidget(this, isHovered() || isFocused() ? outlineFocusColor : outlineBaseColor);
+            UGraphics.drawJustifiedText(getMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + (getHeight() / 2) - 4, 0xFFFFFCA8, true);
+            UGraphics.borderWidget(this, isHovered() || isFocused() ? outlineFocusColor : outlineBaseColor);
         } else {
-            UContext.drawJustifiedText(getMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + 7, 0xFFFFFFFF, true);
+            UGraphics.drawJustifiedText(getMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + 7, 0xFFFFFFFF, true);
         }
 
-        if (layerType != null) UContext.drawJustifiedText(getSubMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + 24, 0xFFBFBFBF, true);
+        if (layerType != null)
+            UGraphics.drawJustifiedText(getSubMessage(), Justify.CENTER, getX() + getWidth() / 2, getY() + 24, 0xFFBFBFBF, true);
 
         if (showKey) {
-            UContext.drawTexture(
+            UGraphics.drawTexture(
                     Identifier.fromNamespaceAndPath("openminemap", "rasterkey.png"),
                     getX() - 1,
                     getBottom() - 18,
@@ -219,35 +225,35 @@ public class RasterLayerWidget extends AbstractWidget {
             );
         }
 
-        if (opacitySlider != null) if (opacitySlider.dragging()) UContext.setTextureAlpha(32);
+        if (opacitySlider != null) if (opacitySlider.dragging()) UGraphics.setTextureAlpha(32);
         for (MicroButton button : microButtons) {
-            button.draw(context.mouseX(), context.mouseY());
+            button.draw(graphics.mouseX(), graphics.mouseY());
         }
-        UContext.resetTextureAlpha();
+        UGraphics.resetTextureAlpha();
 
-        if (isHovered() && showKey && mouseIsOverKey(context.mouseX(), context.mouseY())) setTooltip(Tooltip.create(
+        if (isHovered() && showKey && mouseIsOverKey(graphics.mouseX(), graphics.mouseY())) setTooltip(Tooltip.create(
                 Component.translatable("omm.raster.requires-api-key")
                         .append("\n")
                         .append(Component.translatable("omm.raster.click-info"))
         ));
         else setTooltip(Tooltip.create(Component.empty()));
 
-        UContext.borderWidget(this,
+        UGraphics.borderWidget(this,
                 isFocused() || (isHovered() && (Minecraft.getInstance().gui.screen() instanceof BaseRasterScreen || isAddButton)) ?
-                    outlineFocusColor :
-                    outlineBaseColor
+                        outlineFocusColor :
+                        outlineBaseColor
         );
-        if (deleteProgressPercent != 0f) UContext.borderWidget(
+        if (deleteProgressPercent != 0f) UGraphics.borderWidget(
                 this,
                 ColorUtil.setAlpha((int) (127 * deleteProgressPercent), 0xFFFF5555)
         );
-        if (isAddButton && isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
+        if (isAddButton && isHovered()) graphics.requestCursor(CursorTypes.POINTING_HAND);
     }
 
     private void drawBackground(Identifier texture) {
-        UContext.fillWidget(this, TileManager.getThemeColor());
+        UGraphics.fillWidget(this, TileManager.getThemeColor());
 
-        UContext.drawTexture(
+        UGraphics.drawTexture(
                 texture,
                 getX(),
                 getY(),
@@ -261,8 +267,8 @@ public class RasterLayerWidget extends AbstractWidget {
                 getWidth()
         );
 
-        if (opacitySlider != null) UContext.setTextureAlpha((int) (opacitySlider.getValue() * 255));
-        UContext.drawTexture(
+        if (opacitySlider != null) UGraphics.setTextureAlpha((int) (opacitySlider.getValue() * 255));
+        UGraphics.drawTexture(
                 texture,
                 getX() + (getWidth() / 2),
                 getY(),
@@ -275,30 +281,30 @@ public class RasterLayerWidget extends AbstractWidget {
                 getWidth(),
                 getWidth()
         );
-        UContext.resetTextureAlpha();
+        UGraphics.resetTextureAlpha();
 
         if (opacitySlider != null) if (opacitySlider.dragging()) return;
-        UContext.fillWidget(this, 0x7f000000);
+        UGraphics.fillWidget(this, 0x7f000000);
 
         if (raster != null) if (layerType == LayerType.OVERLAY && !RasterProvider.getVisibilityOf(raster)) {
-            UContext.setTextureAlpha(127);
-            UContext.drawTexture(
+            UGraphics.setTextureAlpha(127);
+            UGraphics.drawTexture(
                     Identifier.fromNamespaceAndPath("openminemap", "unvisible.png"),
                     getX() + (getWidth() / 2) - 10 - 40,
                     getY() + (getHeight() / 2) - 10,
                     20, 20, 0, 0, 20, 20
             );
-            UContext.drawTexture(
+            UGraphics.drawTexture(
                     Identifier.fromNamespaceAndPath("openminemap", "unvisible.png"),
                     getX() + (getWidth() / 2) - 10 + 40,
                     getY() + (getHeight() / 2) - 10,
                     20, 20, 0, 0, 20, 20
             );
-            UContext.resetTextureAlpha();
+            UGraphics.resetTextureAlpha();
         }
 
         if (deleteProgressPercent != 0f) {
-            UContext.fillZone(getX(), getY(), (int) (getWidth() * deleteProgressPercent), getHeight(), 0x7fFF0000);
+            UGraphics.fillZone(getX(), getY(), (int) (getWidth() * deleteProgressPercent), getHeight(), 0x7fFF0000);
         }
 
     }
@@ -316,11 +322,11 @@ public class RasterLayerWidget extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
         Screen currentScreen = Minecraft.getInstance().gui.screen();
         if (currentScreen instanceof BaseRasterScreen) {
-            if (click.y() > BaseRasterScreen.getInstance().rasterList.getBottom()) {
-                BaseRasterScreen.confirmButton.mouseClicked(click, doubled);
+            if (event.y() > BaseRasterScreen.getInstance().rasterList.getBottom()) {
+                BaseRasterScreen.confirmButton.mouseClicked(event, doubled);
                 return false;
             }
         }
@@ -331,54 +337,55 @@ public class RasterLayerWidget extends AbstractWidget {
             }
             if (currentScreen instanceof BaseRasterScreen || currentScreen instanceof OverlayRasterScreen) {
                 CreateRasterScreen.layerType = (currentScreen instanceof BaseRasterScreen ? LayerType.BASE : LayerType.OVERLAY);
-                if (ConfigOptions._RASTER_WARNING_ACCEPTED.getAsBoolean()) Minecraft.getInstance().gui.setScreen(new CreateRasterScreen(null)); //conditional should be a config setting for if the warning screen was passed already
+                if (ConfigOption._RASTER_WARNING_ACCEPTED.getAsBoolean())
+                    Minecraft.getInstance().gui.setScreen(new CreateRasterScreen(null)); //conditional should be a config setting for if the warning screen was passed already
                 else Minecraft.getInstance().gui.setScreen(new RasterWarningScreen());
             }
         }
 
         for (MicroButton mButton : microButtons) {
-            if (mButton.isMouseOver(click.x(), click.y())) {
-                mButton.onClick(click, doubled);
+            if (mButton.isMouseOver(event.x(), event.y())) {
+                mButton.onClick(event, doubled);
                 return false;
             }
         }
 
-        if (opacitySlider != null) if (opacitySlider.isMouseOver(click.x(), click.y())) {
-            opacitySlider.onClick(click, doubled);
+        if (opacitySlider != null) if (opacitySlider.isMouseOver(event.x(), event.y())) {
+            opacitySlider.onClick(event, doubled);
             return false;
         }
 
-        return super.mouseClicked(click, doubled);
+        return super.mouseClicked(event, doubled);
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        if (isHovered() && showKey && mouseIsOverKey((int) click.x(), (int) click.y())) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
+        if (isHovered() && showKey && mouseIsOverKey((int) event.x(), (int) event.y())) {
             MapScreen.openLinkScreen("https://github.com/MinemasterLegacy/Open-Mine-Map/wiki/Rasters#api-keys", Minecraft.getInstance().gui.screen(), false);
         }
-        super.onClick(click, doubled);
+        super.onClick(event, doubled);
     }
 
-    public void releaseSlider(double mouseX, double mouseY) {
+    public void releaseSlider() {
         if (opacitySlider == null) return;
-        opacitySlider.onRelease(null);
+        opacitySlider.onRelease(OpenMineMapClient.NULL_EVENT);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
         if (opacitySlider != null) {
-            opacitySlider.onRelease(null);
+            opacitySlider.onRelease(OpenMineMapClient.NULL_EVENT);
             return false;
         }
 
         for (MicroButton mButton : microButtons) {
             if (mButton.buttonFunction != MicroButtonFunction.DELETE) continue;
-            if (mButton.isMouseOver(click.x(), click.y())) {
-                mButton.onRelease(click);
+            if (mButton.isMouseOver(event.x(), event.y())) {
+                mButton.onRelease(event);
                 return false;
             }
         }
 
-        return super.mouseReleased(click);
+        return super.mouseReleased(OpenMineMapClient.NULL_EVENT);
     }
 }

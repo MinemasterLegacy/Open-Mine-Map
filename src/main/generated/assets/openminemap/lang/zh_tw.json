@@ -1,6 +1,5 @@
 {
   "omm.config.category.general": "一般",
-  "omm.config.category.overlays": "覆蓋物",
   "omm.config.category.tile-source": "圖磚資源",
   "omm.config.gui.exit-without-saving": "不儲存並退出",
   "omm.config.gui.next-source": "下一個資源",
@@ -14,7 +13,6 @@
   "omm.config.option.directions": "朝向",
   "omm.config.option.hover-names": "懸停名稱",
   "omm.config.option.players": "玩家",
-  "omm.config.option.rcm-uses": "傳送指令",
   "omm.config.option.reverse-scroll": "反轉滾輪",
   "omm.config.option.snap-angle": "吸附角",
   "omm.config.option.zoom-strength": "縮放強度",
@@ -29,7 +27,6 @@
   "omm.config.tooltip.directions": "在所有地圖上顯示玩家朝向",
   "omm.config.tooltip.hover-names": "在全螢幕地圖上將滑鼠懸停在玩家身上時顯示玩家名稱",
   "omm.config.tooltip.players": "在所有地圖上顯示玩家",
-  "omm.config.tooltip.rcm-uses": "全螢幕地圖的右鍵選單中用來傳送的指令。",
   "omm.config.tooltip.reverse-scroll": "反轉滑鼠滾輪縮放地圖的方向。",
   "omm.config.tooltip.snap-angle": "設定一個可透過快捷鍵吸附的角度，用於輔助繪製直線。（使用 Minecraft 中的角度）",
   "omm.config.tooltip.tile-source": "設定欲載入圖磚的網址。點擊了解更多資訊。",

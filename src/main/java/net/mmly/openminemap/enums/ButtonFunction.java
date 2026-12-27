@@ -5,60 +5,53 @@ import net.mmly.openminemap.gui.ButtonLayer;
 import net.mmly.openminemap.util.ColorUtil;
 
 public enum ButtonFunction {
-    ZOOMIN("zoomin.png", 0),
-    ZOOMOUT("zoomout.png", 1),
+    ZOOM_IN("zoomin.png", 0),
+    ZOOM_OUT("zoomout.png", 1),
     RESET("reset.png", 2),
     FOLLOW("follow.png", 3),
     WAYPOINTS("waypoint.png", 4),
     CONFIG("config.png", 5),
     EXIT("exit.png", 6),
     CHECKMARK("check.png", 7),
-    RESETCONFIG("resetconfig.png", 8),
+    RESET_CONFIG("resetconfig.png", 8),
     RASTER("raster.png", 9),
     ADD("add.png", 10),
-    ADDRASTER("add.png", 11),
-    REMOVERASTER("remove.png", 12);
+    ADD_RASTER("add.png", 11),
+    REMOVE_RASTER("remove.png", 12);
 
-    public final Identifier defaultIdentifier;
-    public final Identifier highlightedIdentifer;
-    public final Identifier disabledIdentifer;
-    public final Identifier generatedIdentifier;
-    public final Identifier generatedDarkIdentifier;
-    public final Identifier generatedShadowIdentifier;
-    public final int id;
+    private final Identifier TEX_DEFAULT;
+    private final Identifier TEX_HIGHLIGHTED;
+    private final Identifier TEX_DISABLED;
+    private final Identifier TEX_GEN_DEFAULT;
+    private final Identifier TEX_GEN_DARK;
+    private final Identifier TEX_GEN_SHADOW;
+    public final int ID;
 
     public Identifier getIdentifier(boolean disabled, boolean highlighted) {
         if (!ButtonLayer.texturedButtons) {
-            if (disabled) return generatedDarkIdentifier;
-            return generatedIdentifier;
+            if (disabled) return TEX_GEN_DARK;
+            return TEX_GEN_DEFAULT;
         }
-        if (disabled) return disabledIdentifer;
-        if (highlighted) return highlightedIdentifer;
-        return defaultIdentifier;
+        if (disabled) return TEX_DISABLED;
+        if (highlighted) return TEX_HIGHLIGHTED;
+        return TEX_DEFAULT;
     }
 
     ButtonFunction(String textureFileName, int id) {
-        this.id = id;
+        this.ID = id;
 
-        defaultIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/default/" + textureFileName);
-        highlightedIdentifer = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/hover/" + textureFileName);
-        disabledIdentifer = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/locked/" + textureFileName);
-        generatedIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/" + textureFileName);
-        generatedShadowIdentifier = ColorUtil.getColoredIdentifier(generatedIdentifier,0x00003e);
-        generatedDarkIdentifier = ColorUtil.getColoredIdentifier(generatedIdentifier, 0x00007f);
+        TEX_DEFAULT = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/default/" + textureFileName);
+        TEX_HIGHLIGHTED = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/hover/" + textureFileName);
+        TEX_DISABLED = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/locked/" + textureFileName);
+        TEX_GEN_DEFAULT = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/" + textureFileName);
+        TEX_GEN_SHADOW = ColorUtil.getColoredIdentifier(TEX_GEN_DEFAULT, 0x00003e);
+        TEX_GEN_DARK = ColorUtil.getColoredIdentifier(TEX_GEN_DEFAULT, 0x00007f);
     }
 
-    public static ButtonFunction getEnumOf(int i) {
-        for (ButtonFunction enu : ButtonFunction.values()) {
-            if (enu.ordinal() == i) return enu;
-        }
-        return null;
-    }
-
-    public static ButtonFunction[] getCenterShelf() {
-        return new ButtonFunction[] {
-                ZOOMIN,
-                ZOOMOUT,
+    public static ButtonFunction[] getCenterShelfFunctions() {
+        return new ButtonFunction[]{
+                ZOOM_IN,
+                ZOOM_OUT,
                 RESET,
                 FOLLOW,
                 WAYPOINTS,
@@ -66,11 +59,14 @@ public enum ButtonFunction {
         };
     }
 
-    public static ButtonFunction[] getLeftShelf() {
-        return new ButtonFunction[] {
+    public static ButtonFunction[] getLeftShelfFunctions() {
+        return new ButtonFunction[]{
                 CONFIG,
                 RASTER
         };
     }
 
+    public Identifier getShadowTexture() {
+        return TEX_GEN_SHADOW;
+    }
 }

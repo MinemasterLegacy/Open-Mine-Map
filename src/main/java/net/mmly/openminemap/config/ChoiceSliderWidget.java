@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.util.ConfigFile;
 import org.jspecify.annotations.NonNull;
@@ -13,14 +13,14 @@ import java.util.List;
 
 public class ChoiceSliderWidget extends AbstractSliderButton implements ConfigChoice {
 
-    List<String> options;
-    int selection;
-    Component message;
-    ConfigOptions configOption;
-    AnchorWidget anchor;
-    boolean optionIsLiteral;
+    private final List<String> options;
+    private final Component message;
+    private final ConfigOption configOption;
+    protected AnchorWidget anchor;
+    private final boolean optionIsLiteral;
+    protected int selection;
 
-    public ChoiceSliderWidget(List<String> options, ConfigOptions configOption, boolean optionIsLiteral) {
+    public ChoiceSliderWidget(List<String> options, ConfigOption configOption, boolean optionIsLiteral) {
         super(0, -100, 200, 20, Component.empty(), 0);
         this.options = options;
         this.message = Component.translatable(configOption.message);
@@ -32,14 +32,13 @@ public class ChoiceSliderWidget extends AbstractSliderButton implements ConfigCh
         updateMessage();
     }
 
-    public ChoiceSliderWidget(List<String> options, ConfigOptions configOption) {
+    public ChoiceSliderWidget(List<String> options, ConfigOption configOption) {
         this(options, configOption, false);
     }
 
     @Override
     protected void updateMessage() {
         this.setMessage(Component.nullToEmpty(message.getString() + ": " + getTranslatedOption(options.get(selection))));
-        //System.out.println(message.getString() + ": " + options[selection]);
     }
 
     protected int getSelectedOption() {
@@ -58,7 +57,6 @@ public class ChoiceSliderWidget extends AbstractSliderButton implements ConfigCh
     @Override
     protected void applyValue() {
         selection = Math.max(0, (int) Math.ceil(this.value * options.size()) - 1);
-        //System.out.println(selection);
     }
 
     @Override
@@ -71,11 +69,11 @@ public class ChoiceSliderWidget extends AbstractSliderButton implements ConfigCh
     }
 
     @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
-        super.extractWidgetRenderState(context);
+        super.extractWidgetRenderState(graphics);
     }
 }

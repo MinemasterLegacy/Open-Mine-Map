@@ -1,24 +1,21 @@
 package net.mmly.openminemap.config;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.mmly.openminemap.draw.UContext;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.draw.UGraphics;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.util.ColorUtil;
 import org.jspecify.annotations.NonNull;
 
 public class ColorChoiceSliderWidget extends ChoiceSliderWidget {
-    public ColorChoiceSliderWidget(ConfigOptions configOption) {
-        super(ConfigOptions.Values.COLORS, configOption, true);
+    public ColorChoiceSliderWidget(ConfigOption configOption) {
+        super(ConfigOption.Values.COLORS, configOption, true);
     }
 
     @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
-        super.extractWidgetRenderState(context);
-        //Following copied from renderWidget method
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractWidgetRenderState(graphics);
         if (!anchor.drawNow) return;
-        UContext.drawBorder(getX(), getY(), width, height, getTextColor(true));
-        //this.drawTextWithMargin(context.getHoverListener(this, DrawContext.HoverType.NONE), this.getMessage(), 2);
-        //this.drawScrollableText(context, MinecraftClient.getInstance().textRenderer, 2, getTextColor(true) | MathHelper.ceil(this.alpha * 255.0F) << 24);
+        UGraphics.drawBorder(getX(), getY(), width, height, getTextColor(true));
     }
 
     public int getTextColor(boolean returnTrueRainbow) {

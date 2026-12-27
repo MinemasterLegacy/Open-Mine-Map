@@ -4,19 +4,16 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.util.Waypoint;
+import org.jspecify.annotations.NonNull;
 
 public class WaypointParameterWidget extends EditBox {
 
-    boolean required;
-    WaypointValueInputType type;
-    Font renderer;
-
-    public WaypointParameterWidget(Font textRenderer, boolean required, WaypointValueInputType type) {
-        this(textRenderer, Component.nullToEmpty(""), required, type);
-    }
+    private final boolean required;
+    private final WaypointValueInputType type;
+    private final Font renderer;
 
     public WaypointParameterWidget(Font textRenderer, Component text, boolean required, WaypointValueInputType type) {
         super(textRenderer, 20, 20, text);
@@ -28,11 +25,11 @@ public class WaypointParameterWidget extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
-        super.extractWidgetRenderState(context);
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractWidgetRenderState(graphics);
 
         if (!valueIsValid()) {
-            UContext.drawBorder(getX(), getY(), width, height, 0xFFFF5555);
+            UGraphics.drawBorder(getX(), getY(), width, height, 0xFFFF5555);
         }
 
         String suggestion = type.getTranslatedString().replace("_", " ").toLowerCase();
@@ -40,7 +37,7 @@ public class WaypointParameterWidget extends EditBox {
 
         if (getValue().isBlank()) {
             int textWidth = renderer.width(suggestion);
-            context.text(renderer, suggestion, getX() + (width / 2) - (textWidth / 2), getY() + (height / 2) - (renderer.lineHeight / 2), 0xFF404040);
+            graphics.text(renderer, suggestion, getX() + (width / 2) - (textWidth / 2), getY() + (height / 2) - (renderer.lineHeight / 2), 0xFF404040);
         }
 
     }
@@ -68,7 +65,7 @@ public class WaypointParameterWidget extends EditBox {
         if (type.isCoordinate()) {
             double c = Double.parseDouble(this.getValue());
             if (type == WaypointValueInputType.LATITUDE && Math.abs(c) > 85.05112) return false;
-            if (type == WaypointValueInputType.LONGITUDE && Math.abs(c) > 180) return false;
+            return type != WaypointValueInputType.LONGITUDE || !(Math.abs(c) > 180);
         }
 
         return true;

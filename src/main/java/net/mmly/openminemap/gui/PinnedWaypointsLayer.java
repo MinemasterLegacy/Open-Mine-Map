@@ -2,6 +2,7 @@ package net.mmly.openminemap.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -10,53 +11,45 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.util.Waypoint;
+import org.jspecify.annotations.NonNull;
 
 import java.awt.*;
 
 public class PinnedWaypointsLayer extends AbstractWidget {
 
-    int waypointRenderSize; // how big the waypoints look
-    int waypointHitboxSize;
-    int visibleWaypointCount = 0;
-    int maxHeight;
-    int margin;
+    private static final Font FONT = Minecraft.getInstance().font;
+    private static final int MARGIN = 2;
+    private static final int HITBOX_SIZE = 20;
+    private static final int WAYPOINT_RENDER_SIZE = HITBOX_SIZE - (MARGIN * 2); // how big the waypoints look
     private static Waypoint[] pinnedWaypoints;
-    int mouseX = 0;
-    int mouseY = 0;
-    Font textRenderer;
-    public static int menuSelection = -1;
-    private static int MARGIN = 2;
+    private static int menuSelection = -1;
+    private int visibleWaypointCount = 0;
+    private int maxHeight = HITBOX_SIZE;
+    private int mouseY = 0;
 
     private int scrollOffset = 0;
 
-    public PinnedWaypointsLayer(int x, int y, int width, int margin, Font renderer) {
-        super(x, y, width, width, Component.nullToEmpty(""));
-
-        waypointRenderSize = Math.max(0, width - (margin * 2));
-        maxHeight = width;
-        waypointHitboxSize = width;
-        this.margin = margin;
-        this.textRenderer = renderer;
+    public PinnedWaypointsLayer() {
+        super(0, 26, HITBOX_SIZE, HITBOX_SIZE, Component.nullToEmpty(""));
     }
 
     public void setRoundedHeight(int availableHeight) {
-        maxHeight = Math.max(20, availableHeight - (availableHeight % waypointHitboxSize));
-        visibleWaypointCount = Math.max(1, availableHeight / waypointHitboxSize);
+        maxHeight = Math.max(HITBOX_SIZE, availableHeight - (availableHeight % HITBOX_SIZE));
+        visibleWaypointCount = Math.max(1, availableHeight / HITBOX_SIZE);
+    }
+
+    public static void resetSelection() {
+        menuSelection = -1;
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (verticalAmount > 0) {
-            scrollOffset--;
-        }
-        if (verticalAmount < 0) {
-            scrollOffset++;
-        }
+        if (verticalAmount > 0) scrollOffset--;
+        if (verticalAmount < 0) scrollOffset++;
         clampScroll();
-
         return false;
     }
 
@@ -65,41 +58,35 @@ public class PinnedWaypointsLayer extends AbstractWidget {
     }
 
     public void drawWidget(GuiGraphicsExtractor context) {
-
         if (!visible) return;
         setHeight(Math.min(maxHeight, pinnedWaypoints.length * width));
 
         context.fill(getX(), getY(), getX() + width, getY() + height, MapScreen.backingColor);
 
         if (MapScreen.getRightClickMenuLocation() == null) menuSelection = -1;
-        if (menuSelection > -1) UContext.drawBorder(getX() + margin - 1, getY() + margin - 1 + ((menuSelection - scrollOffset) * waypointHitboxSize), waypointRenderSize + 2, waypointRenderSize + 2, 0xFFFFFCA8);
+        if (menuSelection > -1)
+            UGraphics.drawBorder(getX() + MARGIN - 1, getY() + MARGIN - 1 + ((menuSelection - scrollOffset) * HITBOX_SIZE), WAYPOINT_RENDER_SIZE + 2, WAYPOINT_RENDER_SIZE + 2, 0xFFFFFCA8);
 
         if (isHovered()) {
-            int selectedPosition = ((mouseY - getY()) / waypointHitboxSize);
+            int selectedPosition = ((mouseY - getY()) / HITBOX_SIZE);
             int selectedWaypointId = selectedPosition + scrollOffset;
-            UContext.drawBorder(getX() + margin - 1, getY() + margin - 1 + (selectedPosition * waypointHitboxSize), waypointRenderSize + 2, waypointRenderSize + 2, 0xFFFFFFFF);
-            if (RightClickMenu.getDisplayType() == RightClickMenuType.HIDDEN) {
-                UContext.fillZone(getX() + width + 3, getY() + (selectedPosition * waypointHitboxSize) + (waypointHitboxSize / 2) - (textRenderer.lineHeight / 2) - 2, textRenderer.width(pinnedWaypoints[selectedWaypointId].name) + 3, textRenderer.lineHeight + 3, MapScreen.backingColor);
-                context.text(textRenderer, pinnedWaypoints[selectedWaypointId].name, getX() + width + 5, getY() + (selectedPosition * waypointHitboxSize) + (waypointHitboxSize / 2) - (textRenderer.lineHeight / 2), RGBof(pinnedWaypoints[selectedWaypointId].color), true);
+            UGraphics.drawBorder(getX() + MARGIN - 1, getY() + MARGIN - 1 + (selectedPosition * HITBOX_SIZE), WAYPOINT_RENDER_SIZE + 2, WAYPOINT_RENDER_SIZE + 2, 0xFFFFFFFF);
+            if (ContextMenu.getDisplayType() == ContextMenuType.HIDDEN) {
+                UGraphics.fillZone(getX() + width + 3, getY() + (selectedPosition * HITBOX_SIZE) + (HITBOX_SIZE / 2) - (FONT.lineHeight / 2) - 2, FONT.width(pinnedWaypoints[selectedWaypointId].name) + 3, FONT.lineHeight + 3, MapScreen.backingColor);
+                context.text(FONT, pinnedWaypoints[selectedWaypointId].name, getX() + width + 5, getY() + (selectedPosition * HITBOX_SIZE) + (HITBOX_SIZE / 2) - (FONT.lineHeight / 2), RGBof(pinnedWaypoints[selectedWaypointId].color), true);
             }
         }
 
         clampScroll();
         for (int i = 0; i < Math.min(pinnedWaypoints.length, visibleWaypointCount); i++) {
-            context.blit(GuiPipeline.TEXTURED, pinnedWaypoints[i+scrollOffset].identifier, getX() + margin, getY() + (i * waypointHitboxSize) + margin, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
+            context.blit(GuiPipeline.TEXTURED, pinnedWaypoints[i + scrollOffset].identifier, getX() + MARGIN, getY() + (i * HITBOX_SIZE) + MARGIN, 0, 0, WAYPOINT_RENDER_SIZE, WAYPOINT_RENDER_SIZE, WAYPOINT_RENDER_SIZE, WAYPOINT_RENDER_SIZE);
         }
 
         if (visibleWaypointCount < pinnedWaypoints.length) {
-            if (scrollOffset != 0) UContext.drawDottedHorizontalLine(getX(), getWidth(), getY(), 0xFFFFFFFF);
-            if (scrollOffset != pinnedWaypoints.length - visibleWaypointCount) UContext.drawDottedHorizontalLine(getX(), getRight(), getBottom() - 1, 0xFFFFFFFF);
+            if (scrollOffset != 0) UGraphics.drawDottedHorizontalLine(getX(), getWidth(), getY(), 0xFFFFFFFF);
+            if (scrollOffset != pinnedWaypoints.length - visibleWaypointCount)
+                UGraphics.drawDottedHorizontalLine(getX(), getRight(), getBottom() - 1, 0xFFFFFFFF);
         }
-        /*
-        for (Waypoint waypoint : pinnedWaypoints) {
-            context.drawTexture(GuiPipeline.TEXTURED, waypoint.identifier, getX() + margin, getY() + margin + y, 0, 0, waypointRenderSize, waypointRenderSize, waypointRenderSize, waypointRenderSize);
-            y += waypointHitboxSize;
-        }
-
-         */
     }
 
     private int RGBof(int HSB) {
@@ -110,27 +97,26 @@ public class PinnedWaypointsLayer extends AbstractWidget {
     }
 
     public Waypoint getSelectedWaypoint() {
-        return pinnedWaypoints[((((int) mouseY) - getY()) / waypointHitboxSize) + scrollOffset];
+        return pinnedWaypoints[((mouseY - getY()) / HITBOX_SIZE) + scrollOffset];
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        int selection = ((((int) mouseY) - getY()) / waypointHitboxSize) + scrollOffset;
-        if (RightClickMenu.getDisplayType() == RightClickMenuType.PINNED_WAYPOINT && MapScreen.getRightClickMenuLocation().name.equals(pinnedWaypoints[selection].name)) {
-            RightClickMenu.disableMenu();
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
+        int selection = ((mouseY - getY()) / HITBOX_SIZE) + scrollOffset;
+        if (ContextMenu.getDisplayType() == ContextMenuType.PINNED_WAYPOINT && MapScreen.getRightClickMenuLocation().name.equals(pinnedWaypoints[selection].name)) {
+            ContextMenu.disableMenu();
         } else {
-            RightClickMenu.enableMenu(
-                    RightClickMenuType.PINNED_WAYPOINT,
+            ContextMenu.enableMenu(
+                    ContextMenuType.PINNED_WAYPOINT,
                     getX() + width + MARGIN,
-                    /*getY() + (selection * waypointHitboxSize) + ((double) waypointHitboxSize / 2) - ((double) textRenderer.fontHeight / 2) - 3,*/
-                    getY() + (selection - scrollOffset) * waypointHitboxSize,
+                    getY() + (selection - scrollOffset) * HITBOX_SIZE,
                     getSelectedWaypoint()
             );
             menuSelection = selection;
 
 
-            RightClickMenu.instance.setY(RightClickMenu.instance.getY() - Math.max(0, RightClickMenu.instance.getBottom() - getBottom()));
-            RightClickMenu.getInstance().setY(Math.max(MARGIN, RightClickMenu.getInstance().getY()));
+            ContextMenu.getInstance().setY(ContextMenu.getInstance().getY() - Math.max(0, ContextMenu.getInstance().getBottom() - getBottom()));
+            ContextMenu.getInstance().setY(Math.max(MARGIN, ContextMenu.getInstance().getY()));
         }
     }
 
@@ -158,13 +144,12 @@ public class PinnedWaypointsLayer extends AbstractWidget {
 
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
-        this.mouseX = context.mouseX();
         this.mouseY = context.mouseY();
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
     }
 
 }

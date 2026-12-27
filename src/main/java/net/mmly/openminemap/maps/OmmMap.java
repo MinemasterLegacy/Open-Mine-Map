@@ -17,8 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import net.mmly.openminemap.draw.PolygonsGuiElementRenderState;
-import net.mmly.openminemap.draw.UContext;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.draw.UGraphics;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.enums.OverlayVisibility;
 import net.mmly.openminemap.gui.DirectionIndicator;
 import net.mmly.openminemap.gui.MapScreen;
@@ -31,6 +31,7 @@ import net.mmly.openminemap.search.SearchBoxLayer;
 import net.mmly.openminemap.search.SearchResult;
 import net.mmly.openminemap.util.*;
 import org.joml.Vector2f;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,8 +68,6 @@ public class OmmMap extends AbstractWidget {
     private double mouseZoomStrength;
     private double mapCenterX = 64;
     private double mapCenterY = 64;
-    private double playerMapX = 64;
-    private double playerMapY = 64;
 
     private double mouseX = 0;
     private double mouseY = 0;
@@ -85,7 +84,6 @@ public class OmmMap extends AbstractWidget {
     //private static final int ZOOM_FADE_TIME_MS = 1000;
     public int zoomFadeAlpha = 255;
 
-    private boolean doArtificialZoom = true;
     private boolean draggable = false;
     private boolean tooltipPlayerNames = false;
 
@@ -107,8 +105,8 @@ public class OmmMap extends AbstractWidget {
     private int focusedResult = -1;
     private int hoveredResultId = -1;
 
-    public static boolean geoCoordsOutOfBounds(double lat, double lon) {
-        return !(Math.abs(lon) < 180 && Math.abs(lat) < 85.0511287798);
+    public static boolean geoCoordsInBounds(double lat, double lon) {
+        return Math.abs(lon) < 180 && Math.abs(lat) < 85.0511287798;
     }
 
     public void initFields() {
@@ -121,7 +119,7 @@ public class OmmMap extends AbstractWidget {
     }
 
     public void tryLoadClaims() {
-        if (ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF) && OmmMap.claims == null && !claimInitStarted) {
+        if (ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF) && OmmMap.claims == null && !claimInitStarted) {
             claimInitStarted = true;
             DrawableClaim.reloadClaimData(false, false, false);
         }
@@ -157,6 +155,7 @@ public class OmmMap extends AbstractWidget {
     }
 
     private final static double natLogOf1d2 = Math.log(0.5);
+
     private static void setBaseTileSize(int size) {
         baseTileSize = size;
         TILEMAXARTIFICIALZOOM = (Math.log(
@@ -166,10 +165,10 @@ public class OmmMap extends AbstractWidget {
     }
 
     public static void initializeConfigParameters(boolean reloadZoom) {
-        PLAYERSIZE = parseSize(ConfigOptions.PLAYER_SIZE.getAsStringFromValues(ConfigOptions.Values.SIZES));
-        WAYPOINTSIZE = parseSize(ConfigOptions.WAYPOINT_SIZE.getAsStringFromValues(ConfigOptions.Values.SIZES));
-        setBaseTileSize(ConfigOptions.TILE_SCALE.getAsInt());
-        renderClaimsToggle = ConfigOptions._CLAIMS_TOGGLE.getAsBoolean();
+        PLAYERSIZE = parseSize(ConfigOption.PLAYER_SIZE.getAsStringFromValues(ConfigOption.Values.SIZES));
+        WAYPOINTSIZE = parseSize(ConfigOption.WAYPOINT_SIZE.getAsStringFromValues(ConfigOption.Values.SIZES));
+        setBaseTileSize(ConfigOption.TILE_SCALE.getAsInt());
+        renderClaimsToggle = ConfigOption._CLAIMS_TOGGLE.getAsBoolean();
         if (!reloadZoom) return;
         MapScreen.map.normalizeZoom(MapScreen.map.zoom);
         HudMap.map.normalizeZoom(HudMap.map.zoom);
@@ -194,10 +193,12 @@ public class OmmMap extends AbstractWidget {
         if (Double.isNaN(lat)) return;
         this.mapCenterY = UnitConvert.latToMapY(lat, zoom, tileSize);
     }
+
     public void setMapLon(double lon) {
         if (Double.isNaN(lon)) return;
         this.mapCenterX = UnitConvert.longToMapX(lon, zoom, tileSize);
     }
+
     public void setMapLatLong(double lat, double lon) {
         setMapLat(lat);
         setMapLon(lon);
@@ -207,10 +208,12 @@ public class OmmMap extends AbstractWidget {
         if (Double.isNaN(x)) return;
         this.mapCenterX = x;
     }
+
     public void setMapCenterY(double y) {
         if (Double.isNaN(y)) return;
         this.mapCenterY = y;
     }
+
     public void setMapCenterPosition(double mapPosX, double mapPosY) {
         setMapCenterX(mapPosX);
         setMapCenterY(mapPosY);
@@ -253,14 +256,15 @@ public class OmmMap extends AbstractWidget {
     public void setDraggable(boolean draggable) {
         this.draggable = draggable;
     }
-    public void setArtificialZoom(boolean setTo) {
-        doArtificialZoom = setTo;
+
+    public void setArtificialZoom(boolean doArtificialZoom) {
         if (doArtificialZoom) maxZoom = TILEMAXARTIFICIALZOOM;
         else {
             maxZoom = TILEMAXZOOM;
             clampZoom();
         }
     }
+
     public void setMouseZoomStrength(double mouseZoomStrength) {
         this.mouseZoomStrength = mouseZoomStrength;
     }
@@ -268,15 +272,18 @@ public class OmmMap extends AbstractWidget {
     public void setWidthFromRight(int widthFromX, int minValue) {
         setRenderAreaWidth(Math.max(widthFromX, minValue));
     }
+
     public void setWidthFromLeft(int widthFromX2, int minValue) {
         setRenderSizeInverted(
                 Math.max(widthFromX2, minValue),
                 renderAreaHeight
         );
     }
+
     public void setHeightFromBottom(int heightFromY, int minValue) {
         setRenderAreaHeight(Math.max(heightFromY, minValue));
     }
+
     public void setHeightFromTop(int heightFromY2, int minValue) {
         setRenderSizeInverted(
                 renderAreaWidth,
@@ -291,12 +298,15 @@ public class OmmMap extends AbstractWidget {
     public double getMapCenterX() {
         return mapCenterX;
     }
+
     public double getMapCenterY() {
         return mapCenterY;
     }
+
     public double getMapCenterLat() {
         return UnitConvert.myToLat(mapCenterY, zoom, tileSize);
     }
+
     public double getMapCenterLon() {
         return UnitConvert.mxToLong(mapCenterX, zoom, tileSize);
     }
@@ -304,25 +314,15 @@ public class OmmMap extends AbstractWidget {
     public double getZoom() {
         return zoom;
     }
+
     public int getTileZoom() {
         return (int) Math.round(zoom);
     }
 
-    public void setRenderAreaX(int x) {
-        setRenderPosition(x, renderAreaY);
-    }
-    public void setRenderAreaY(int y) {
-        setRenderPosition(renderAreaX, y);
-    }
-    public void setRenderAreaX2(int x2) {
-        setRenderZone(renderAreaX, renderAreaY, x2, renderAreaY2);
-    }
-    public void setRenderAreaY2(int y2){
-        setRenderZone(renderAreaX, renderAreaY, renderAreaX2, y2);
-    }
     public void setRenderAreaWidth(int width) {
         setRenderSize(width, renderAreaHeight);
     }
+
     public void setRenderAreaHeight(int height) {
         setRenderSize(renderAreaWidth, height);
     }
@@ -330,19 +330,16 @@ public class OmmMap extends AbstractWidget {
     public void setRenderSize(int width, int height) {
         setRenderPositionAndSize(this.renderAreaX, this.renderAreaY, width, height);
     }
+
     public void setRenderPosition(int x, int y) {
         setRenderZone(x, y, x + this.width, y + this.height);
     }
+
     public void setRenderPositionAndSize(int x, int y, int width, int height) {
         setRenderZone(x, y, x + width, y + height);
     }
+
     public void setRenderZone(int x, int y, int x2, int y2) {
-        renderAreaX = x;
-        renderAreaY = y;
-        renderAreaX2 = x2;
-        renderAreaY2 = y2;
-        renderAreaWidth = x2 - x;
-        renderAreaHeight = y2 - y;
         if (x > x2) {
             int a = x;
             x = x2;
@@ -353,8 +350,15 @@ public class OmmMap extends AbstractWidget {
             y = y2;
             y2 = a;
         }
+        renderAreaX = x;
+        renderAreaY = y;
+        renderAreaX2 = x2;
+        renderAreaY2 = y2;
+        renderAreaWidth = x2 - x;
+        renderAreaHeight = y2 - y;
         setRectangle(renderAreaWidth, renderAreaHeight, renderAreaX, renderAreaY);
     }
+
     public void setRenderSizeInverted(int widthFromRight, int heightFromBottom) {
         setRenderZone(
                 renderAreaX2 - widthFromRight,
@@ -367,18 +371,23 @@ public class OmmMap extends AbstractWidget {
     public int getRenderAreaX() {
         return renderAreaX;
     }
+
     public int getRenderAreaY() {
         return renderAreaY;
     }
+
     public int getRenderAreaWidth() {
         return renderAreaWidth;
     }
+
     public int getRenderAreaHeight() {
         return renderAreaHeight;
     }
+
     public int getRenderAreaX2() {
         return renderAreaX2;
     }
+
     public int getRenderAreaY2() {
         return renderAreaY2;
     }
@@ -386,6 +395,7 @@ public class OmmMap extends AbstractWidget {
     public double getWidthMidpoint() {
         return renderAreaX + ((double) renderAreaWidth / 2);
     }
+
     public double getHeightMidpoint() {
         return renderAreaY + ((double) renderAreaHeight / 2);
     }
@@ -393,18 +403,23 @@ public class OmmMap extends AbstractWidget {
     public double getMouseX() {
         return mouseX;
     }
+
     public double getMouseY() {
         return mouseY;
     }
+
     public double getMouseTileX() {
         return mouseTileX;
     }
+
     public double getMouseTileY() {
         return mouseTileY;
     }
+
     public double getMouseLat() {
         return UnitConvert.myToLat(mouseTileY, zoom, tileSize);
     }
+
     public double getMouseLong() {
         return UnitConvert.mxToLong(mouseTileX, zoom, tileSize);
     }
@@ -413,7 +428,7 @@ public class OmmMap extends AbstractWidget {
         return List.of(
                 Component.literal("Tile: [" + ((int) (getMouseTileX() / getTileSize())) + ", " + ((int) (getMouseTileY() / getTileSize())) + "]"),
                 Component.literal("Zoom: " + UnitConvert.floorToPlace(getZoom(), 3) + " (" + getTileZoom() + ")"),
-                Component.literal("  T:" + getTileSize() + " M:" + UnitConvert.floorToPlace(getMaxZoom(), 3) + " B:" + ConfigOptions.TILE_SCALE.getAsInt()),
+                Component.literal("  T:" + getTileSize() + " M:" + UnitConvert.floorToPlace(getMaxZoom(), 3) + " B:" + ConfigOption.TILE_SCALE.getAsInt()),
                 Component.literal("Pos: [" + UnitConvert.floorToPlace(mapCenterX, 3) + ", " + UnitConvert.floorToPlace(mapCenterY, 3) + "]"),
                 Component.literal("Mouse: [" + UnitConvert.floorToPlace(mouseTileX, 3) + ", " + UnitConvert.floorToPlace(mouseTileY, 3) + "]"),
                 Component.literal((waypoints == null ? "n/a" : waypoints.length) + " Waypoints").withStyle(ChatFormatting.GRAY),
@@ -433,9 +448,9 @@ public class OmmMap extends AbstractWidget {
 
         mouseIsOutOfBounds =
                 mouseTileX < 0 ||
-                mouseTileY < 0 ||
-                mouseTileX > tileSize * Math.pow(2, Math.round(zoom)) ||
-                mouseTileY > tileSize * Math.pow(2, Math.round(zoom));
+                        mouseTileY < 0 ||
+                        mouseTileX > tileSize * Math.pow(2, Math.round(zoom)) ||
+                        mouseTileY > tileSize * Math.pow(2, Math.round(zoom));
     }
 
     public void resetMap() {
@@ -484,23 +499,23 @@ public class OmmMap extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+    public boolean mouseClicked(@NonNull MouseButtonEvent event, boolean doubled) {
         MapScreen.semiTransparentUi = false;
         if (hoveredWaypoint != null) {
             waypointClickedProcedure.execute();
             return false;
         }
-        if (hoveredResultId != -1 && click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+        if (hoveredResultId != -1 && event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             getHoveredSearchResult().focusOnMapViaSearchMenu();
             return false;
         }
-        if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) { //left click
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) { //left event
             setMouseDown(true);
             mouseHoldX = mouseTileX;
             mouseHoldY = mouseTileY;
             leftClickProcedure.execute();
         }
-        if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) { //right click
+        if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) { //right event
             rightClickProcedure.execute();
         }
         followPlayer = false;
@@ -508,7 +523,7 @@ public class OmmMap extends AbstractWidget {
     }
 
     @Override
-    public void onRelease(MouseButtonEvent click) {
+    public void onRelease(@NonNull MouseButtonEvent event) {
         setMouseDown(false);
     }
 
@@ -530,14 +545,15 @@ public class OmmMap extends AbstractWidget {
         return followPlayer;
     }
 
-    public boolean mouseIsOutOfBounds() {
-       // return mouseTilePosX < 0 || mouseTilePosY < 0 || mouseTilePosX > Math.pow(2, zoom + 7) || mouseTilePosY > Math.pow(2, zoom + 7);;
-        return mouseIsOutOfBounds;
+    public boolean mouseInBounds() {
+        // return mouseTilePosX < 0 || mouseTilePosY < 0 || mouseTilePosX > Math.pow(2, zoom + 7) || mouseTilePosY > Math.pow(2, zoom + 7);;
+        return !mouseIsOutOfBounds;
     }
 
     public void zoomIn(double amount) {
         zoomIn(amount, false);
     }
+
     public void zoomOut(double amount) {
         zoomOut(amount, false);
     }
@@ -555,6 +571,7 @@ public class OmmMap extends AbstractWidget {
         zoom += amount; //change the zoom level
         normalizeZoom(originalZoom); //normalize the zoom level
     }
+
     public void zoomOut(double amount, boolean withMouse) {
         if (zoom - amount < 0) amount = zoom;
         if (amount <= 0) return;
@@ -575,6 +592,7 @@ public class OmmMap extends AbstractWidget {
         zoomIn(mouseZoomStrength, true);
 
     }
+
     public void mouseZoomOut() {
         if (blockZoomProcedure.getAsBoolean()) return;
         updateFields();
@@ -582,6 +600,7 @@ public class OmmMap extends AbstractWidget {
     }
 
     private static final double log10of2 = Math.log10(2);
+
     private void normalizeZoom(double originalZoom) {
         //https://www.desmos.com/calculator/6nlrz2hv5z
         int oldMapSize = tileSize * (int) Math.pow(2, Math.round(originalZoom));
@@ -599,6 +618,7 @@ public class OmmMap extends AbstractWidget {
     }
 
     private static final double log2 = Math.log(2);
+
     /// Bounds passed as \[lat1, lat2, lon1, lon2]
     public void goAndZoomToBounds(double[] bounds, boolean viaSearchMenu) {
         int searchMenuRightBound = SearchBoxLayer.getInstance().getRight();
@@ -614,7 +634,7 @@ public class OmmMap extends AbstractWidget {
         double percentage = (Math.max(areaHeight, areaWidth) / 128) * 1.15; //multiply by 1.15 to add some empty space around the focused area
 
         setMapZoom(
-                Math.log( Math.min(getRenderAreaHeight(), getRenderAreaWidth() - (viaSearchMenu ? searchMenuRightBound : 0)) / (128 * percentage) ) / log2
+                Math.log(Math.min(getRenderAreaHeight(), getRenderAreaWidth() - (viaSearchMenu ? searchMenuRightBound : 0)) / (128 * percentage)) / log2
         );
 
         double areaCenterY = (UnitConvert.latToMapY(bounds[0], zoom, tileSize) + UnitConvert.latToMapY(bounds[1], zoom, tileSize)) / 2;
@@ -655,12 +675,12 @@ public class OmmMap extends AbstractWidget {
             minLon = Math.min(minLon, result.longitude);
         }
 
-        goAndZoomToBounds(new double[] {minLat, maxLat, minLon, maxLon}, true);
+        goAndZoomToBounds(new double[]{minLat, maxLat, minLon, maxLon}, true);
         setSearchResults(results);
     }
 
     @Override
-    public void playDownSound(SoundManager soundManager) {
+    public void playDownSound(@NonNull SoundManager soundManager) {
         // play no sound
     }
 
@@ -668,22 +688,20 @@ public class OmmMap extends AbstractWidget {
         DrawableMapTile[][] tiles = TileManager.getRangeOfDrawableTiles((int) mapCenterX, (int) mapCenterY, (int) Math.round(zoom), tileSize, renderAreaWidth, renderAreaHeight, mapType, raster);
         for (DrawableMapTile[] column : tiles) {
             for (DrawableMapTile tile : column) {
-                drawTile(tile, raster);
+                drawTile(tile);
             }
         }
 
         //context.fill(renderAreaX, renderAreaY, renderAreaX2, renderAreaY2, 0x33FFFFFF);
     }
 
-    public void setBackgroundColor(int red, int green, int blue, int alpha) {
-        backgroundColor = (alpha << 24) | (red << 16) | (green << 8) | blue;
-    }
     public void setBackgroundColor(int argb) {
         backgroundColor = argb;
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
+    }
 
     private void drawBufferedPlayer(GuiGraphicsExtractor context, BufferedPlayer bufferedPlayer) {
 
@@ -714,9 +732,10 @@ public class OmmMap extends AbstractWidget {
         }
 
         //do altitude shading if enabled, return early if not enabled
-        if (!ConfigOptions.ALTITUDE_SHADING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF) || Double.isNaN(bufferedPlayer.y)) return;
+        if (!ConfigOption.ALTITUDE_SHADING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF) || Double.isNaN(bufferedPlayer.y))
+            return;
         double altitudeOffset = bufferedPlayer.y - PlayerAttributes.altitude;
-        int alpha = (int) (Math.clamp(Math.abs(altitudeOffset) -16, 0, 80) * 1.5);
+        int alpha = (int) (Math.clamp(Math.abs(altitudeOffset) - 16, 0, 80) * 1.5);
         if (altitudeOffset > 0) {
             context.fill(
                     relativeX, relativeY, relativeX + width, relativeY + height,
@@ -726,9 +745,8 @@ public class OmmMap extends AbstractWidget {
             context.fill(
                     relativeX, relativeY, relativeX + width, relativeY + height,
                     ColorUtil.setAlpha(alpha, 0xFF000000)
-                    );
+            );
         }
-
 
 
     }
@@ -750,7 +768,7 @@ public class OmmMap extends AbstractWidget {
         if (playerDraw.outOfBounds) return null;
 
         //convert geo coordinates to map coordinates
-        double mapX = UnitConvert.longToMapX(playerDraw.longitude, zoom, tileSize); ///MAPXY
+        double mapX = UnitConvert.longToMapX(playerDraw.longitude, zoom, tileSize); //MAPXY
         double mapY = UnitConvert.latToMapY(playerDraw.latitude, zoom, tileSize);
 
         //get player texture
@@ -767,7 +785,8 @@ public class OmmMap extends AbstractWidget {
                     !playerDraw.isPlayerDrawable()
             );
 
-        if (playerDraw.isPlayerDrawable()) return new BufferedPlayer(mapX, mapY, playerTexture, playerDraw.altitude, playerDraw.stylizedName);
+        if (playerDraw.isPlayerDrawable())
+            return new BufferedPlayer(mapX, mapY, playerTexture, playerDraw.altitude, playerDraw.stylizedName);
         else return null;
     }
 
@@ -821,23 +840,21 @@ public class OmmMap extends AbstractWidget {
         }
         if (hoveredResult != null) {
             drawSearchResultLocation(hoveredResult, true);
-            UContext.getContext().setTooltipForNextFrame(textRenderer, Component.nullToEmpty(hoveredResult.name), (int) mouseX, (int) mouseY);
+            UGraphics.getContext().setTooltipForNextFrame(textRenderer, Component.nullToEmpty(hoveredResult.name), (int) mouseX, (int) mouseY);
         }
         if (focusedResult != null) drawSearchResultLocation(focusedResult, true);
     }
 
     private void calculateHoveredSearchResult() {
         hoveredResultId = -1;
-        for (int i = 0 ; i < searchResults.length ; i++) {
+        for (int i = 0; i < searchResults.length; i++) {
             if (searchResults[i] == null) return;
             int x = getWindowRelativeX(UnitConvert.longToMapX(searchResults[i].longitude, zoom, tileSize), 0);
             int y = getWindowRelativeY(UnitConvert.latToMapY(searchResults[i].latitude, zoom, tileSize), 0);
-            //int x = (int) (((double) renderAreaWidth / 2) - 4 + (UnitConvert.longToMapX(waypoint.longitude, zoom, tileSize) - mapCenterX)) + renderAreaX;
-            //int y = (int) (((double) renderAreaHeight / 2) - 4 + (UnitConvert.latToMapY(waypoint.latitude, zoom, tileSize) - mapCenterY)) + renderAreaY;
 
             if (mouseX >= x - 5 && mouseX < x + 5 && mouseY >= y - 14 && mouseY < y) {
                 hoveredResultId = i;
-                UContext.setCursorContext(CursorTypes.POINTING_HAND);
+                UGraphics.setCursorContext(CursorTypes.POINTING_HAND);
                 return;
             }
         }
@@ -846,7 +863,7 @@ public class OmmMap extends AbstractWidget {
     private void drawSearchResultLocation(SearchResult location, boolean highlight) {
         int x = getWindowRelativeX(UnitConvert.longToMapX(location.longitude, zoom, tileSize), 5);
         int y = getWindowRelativeY(UnitConvert.latToMapY(location.latitude, zoom, tileSize), 14);
-        UContext.drawTexture(
+        UGraphics.drawTexture(
                 Identifier.fromNamespaceAndPath("openminemap", highlight ? "locationhighlight.png" : "location.png"),
                 x,
                 y,
@@ -855,7 +872,7 @@ public class OmmMap extends AbstractWidget {
         );
     }
 
-    private void drawTile(DrawableMapTile tile, TileUrl raster) {
+    private void drawTile(DrawableMapTile tile) {
 
         //offset the tiles so that the map is centered on the render area
         int relativeX = getWindowRelativeX(tile.x, 0);
@@ -887,7 +904,7 @@ public class OmmMap extends AbstractWidget {
         int width = tileSize;
         int height = tileSize;
 
-        UContext.drawTexture(
+        UGraphics.drawTexture(
                 tile.identifier,
                 relativeX,
                 relativeY,
@@ -909,7 +926,7 @@ public class OmmMap extends AbstractWidget {
         if (mouseDown) {
             mapCenterX = mouseHoldX + (mapCenterX - mouseTileX);
             mapCenterY = mouseHoldY + (mapCenterY - mouseTileY);
-            UContext.setCursorContext(CursorTypes.RESIZE_ALL);
+            UGraphics.setCursorContext(CursorTypes.RESIZE_ALL);
         }
 
         if (followPlayer && PlayerAttributes.positionIsValid()) {
@@ -919,16 +936,7 @@ public class OmmMap extends AbstractWidget {
 
         //update player map position
         //if (!fieldsInitialized) initFields();
-        if (player != null) {
-            PlayerAttributes.updatePlayerAttributes(client);
-            if (!PlayerAttributes.positionIsValid()) {
-                playerMapX = -9999;
-                playerMapY = -9999;
-            } else {
-                playerMapX = (int) (UnitConvert.longToMapX(PlayerAttributes.getLongitude(), zoom, tileSize) - mapCenterX - 4 + ((double) renderAreaWidth / 2));
-                playerMapY = (int) (UnitConvert.latToMapY(PlayerAttributes.getLatitude(), zoom, tileSize) - mapCenterY - 4 + ((double) renderAreaHeight / 2));
-            }
-        }
+        if (player != null) PlayerAttributes.updatePlayerAttributes();
 
         int horzMargin = -width / 4;
         int vertMargin = -height / 4;
@@ -949,7 +957,7 @@ public class OmmMap extends AbstractWidget {
     private void drawClientPlayerCentered(GuiGraphicsExtractor context) {
         context.blit(
                 GuiPipeline.TEXTURED,
-                PlayerAttributes.getIdentifier(),
+                PlayerAttributes.getSkinTexture(),
                 renderAreaX + (renderAreaWidth / 2) - (PLAYERSIZE / 2),
                 renderAreaY + (renderAreaHeight / 2) - (PLAYERSIZE / 2),
                 8, 8,
@@ -959,7 +967,7 @@ public class OmmMap extends AbstractWidget {
         );
         context.blit(
                 GuiPipeline.TEXTURED,
-                PlayerAttributes.getIdentifier(),
+                PlayerAttributes.getSkinTexture(),
                 renderAreaX + (renderAreaWidth / 2) - (PLAYERSIZE / 2),
                 renderAreaY + (renderAreaHeight / 2) - (PLAYERSIZE / 2),
                 40, 8,
@@ -974,44 +982,44 @@ public class OmmMap extends AbstractWidget {
         int textWidth = textRenderer.width(hoveredPlayerName);
         int centerX = hoveredPlayerX + PLAYERSIZE / 2;
 
-        context.fill(centerX - (textWidth/2) - 2, hoveredPlayerY + 2 + PLAYERSIZE, centerX + (textWidth/2) + 2, hoveredPlayerY + 2 + PLAYERSIZE + textRenderer.lineHeight + 4, 0x80000000);
-        context.text(textRenderer, hoveredPlayerName, centerX - (textWidth/2), hoveredPlayerY + PLAYERSIZE + 5, 0xFFFFFFFF,false);
+        context.fill(centerX - (textWidth / 2) - 2, hoveredPlayerY + 2 + PLAYERSIZE, centerX + (textWidth / 2) + 2, hoveredPlayerY + 2 + PLAYERSIZE + textRenderer.lineHeight + 4, 0x80000000);
+        context.text(textRenderer, hoveredPlayerName, centerX - (textWidth / 2), hoveredPlayerY + PLAYERSIZE + 5, 0xFFFFFFFF, false);
     }
 
     private float[][][] getDotPolygonAt(float x, float y) {
-        return new float[][][] {
+        return new float[][][]{
                 {
-                        {x-1, y-1},
-                        {x+1, y-1},
-                        {x-1, y+1}
+                        {x - 1, y - 1},
+                        {x + 1, y - 1},
+                        {x - 1, y + 1}
                 }, {
-                        {x+1, y+1},
-                        {x+1, y-1},
-                        {x-1, y+1}
-                }
+                {x + 1, y + 1},
+                {x + 1, y - 1},
+                {x - 1, y + 1}
+        }
         };
     }
 
     private float[][][] getLinePolygonOf(float x0, float y0, float x1, float y1) {
         Vector2f line = new Vector2f(x1 - x0, y1 - y0);
         line.normalize();
-        return new float[][][] {
+        return new float[][][]{
                 {
                         {x0 - line.y, y0 + line.x},
                         {x1 - line.y, y1 + line.x},
                         {x1 + line.y, y1 - line.x}
                 }, {
-                        {x0 - line.y, y0 + line.x},
-                        {x1 + line.y, y1 - line.x},
-                        {x0 + line.y, y0 - line.x}
-                }
+                {x0 - line.y, y0 + line.x},
+                {x1 + line.y, y1 - line.x},
+                {x0 + line.y, y0 - line.x}
+        }
         };
     }
 
     private void drawGeneratedOverlays(GuiGraphicsExtractor context) {
 
         //draw claims
-        if (ConfigOptions.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF) && zoomFadeAlpha != 0 && zoom > 6 && zoom < 20 && claims != null && renderClaimsToggle) {
+        if (ConfigOption.CLAIMS_RENDERING.getAsBooleanFromValues(ConfigOption.Values.ON_OFF) && zoomFadeAlpha != 0 && zoom > 6 && zoom < 20 && claims != null && renderClaimsToggle) {
             PolygonsGuiElementRenderState state_finishedFill = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha / 2, 0x0037b24d));
             PolygonsGuiElementRenderState state_finishedOutline = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha, 0x0037b24d));
             PolygonsGuiElementRenderState state_unfinishedFill = new PolygonsGuiElementRenderState(context, ColorUtil.setAlpha(zoomFadeAlpha / 2, 0x009e2f2f));
@@ -1022,7 +1030,8 @@ public class OmmMap extends AbstractWidget {
             for (DrawableClaim claim : claims) {
                 if (claim == null) continue;
                 if (claim.triangles == null) continue;
-                if (!claim.inBoundsOf(mapCenterX, mapCenterY, renderAreaWidth, renderAreaHeight, zoom, tileSize)) continue;
+                if (!claim.inBoundsOf(mapCenterX, mapCenterY, renderAreaWidth, renderAreaHeight, zoom, tileSize))
+                    continue;
 
                 if (claim.finished) {
                     state_fill = state_finishedFill;
@@ -1061,8 +1070,6 @@ public class OmmMap extends AbstractWidget {
 
             int x = getWindowRelativeX(UnitConvert.longToMapX(waypoint.longitude, zoom, tileSize), WAYPOINTSIZE / 2);
             int y = getWindowRelativeY(UnitConvert.latToMapY(waypoint.latitude, zoom, tileSize), WAYPOINTSIZE / 2);
-            //int x = (int) (((double) renderAreaWidth / 2) - 4 + (UnitConvert.longToMapX(waypoint.longitude, zoom, tileSize) - mapCenterX)) + renderAreaX;
-            //int y = (int) (((double) renderAreaHeight / 2) - 4 + (UnitConvert.latToMapY(waypoint.latitude, zoom, tileSize) - mapCenterY)) + renderAreaY;
 
             if (mouseX >= x && mouseX <= x + WAYPOINTSIZE && mouseY >= y && mouseY <= y + WAYPOINTSIZE) {
                 hoveredWaypoint = waypoint;
@@ -1102,7 +1109,8 @@ public class OmmMap extends AbstractWidget {
 
         MappablePlayer selfMappable = new MappablePlayer(player, OverlayVisibility.SELF);
         BufferedPlayer self = null;
-        if (ConfigOptions.HOVER_NAMES.getAsBooleanFromValues(ConfigOptions.Values.SHOW_HIDE)) drawHoveredPlayerText(context);
+        if (ConfigOption.HOVER_NAMES.getAsBooleanFromValues(ConfigOption.Values.SHOW_HIDE))
+            drawHoveredPlayerText(context);
 
         //draw search results
         drawSearchResultLocations();
@@ -1133,17 +1141,18 @@ public class OmmMap extends AbstractWidget {
 
     public void renderMap(GuiGraphicsExtractor context, MapType mapType) {
 
-        UContext.setContext(context);
+        UGraphics.setGraphics(context);
         updateFields();
 
-        if (mapType == MapType.HUD && HudMap.showBorder) context.enableScissor(renderAreaX + 1, renderAreaY + 1, renderAreaX2 - 1, renderAreaY2 - 1);
+        if (mapType == MapType.HUD && HudMap.showBorder)
+            context.enableScissor(renderAreaX + 1, renderAreaY + 1, renderAreaX2 - 1, renderAreaY2 - 1);
         else context.enableScissor(renderAreaX, renderAreaY, renderAreaX2, renderAreaY2);
 
         context.fill(renderAreaX, renderAreaY, renderAreaX2, renderAreaY2, backgroundColor);
         drawMapLayer(mapType, RasterProvider.getCurrentBaseRaster()); //draw the map tiles + background
 
         for (TileUrl raster : RasterProvider.getCurrentOverlays()) {
-            UContext.setTextureAlpha((int) (RasterProvider.getOpacityOf(raster) * 255));
+            UGraphics.setTextureAlpha((int) (RasterProvider.getOpacityOf(raster) * 255));
             if (raster.layerType == LayerType.LOCAL_GEN) {
                 drawGeneratedOverlays(context);
                 continue;
@@ -1152,7 +1161,7 @@ public class OmmMap extends AbstractWidget {
             drawMapLayer(mapType, raster);
         }
 
-        UContext.resetTextureAlpha();
+        UGraphics.resetTextureAlpha();
         context.disableScissor();
 
     }

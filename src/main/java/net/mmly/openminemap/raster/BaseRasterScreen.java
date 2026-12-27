@@ -4,9 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.util.RasterApiKeysFile;
 import net.mmly.openminemap.util.RasterProvider;
 import net.mmly.openminemap.util.TileUrl;
+import org.jspecify.annotations.NonNull;
 
 public class BaseRasterScreen extends RasterScreen {
     public BaseRasterScreen(boolean updateReturnScreen) {
@@ -31,12 +33,16 @@ public class BaseRasterScreen extends RasterScreen {
 
     @Override
     protected void init() {
-        confirmButton = Button.builder(Component.nullToEmpty(""),(buttonWidget) -> {
+        confirmButton = Button.builder(Component.nullToEmpty(""), (_) -> {
             try {
-                if (getSelectedLayerWidget().raster.hasKeyField() && !RasterApiKeysFile.hasApiKey(getSelectedLayerWidget().raster.presetID)) return;
+                if (getSelectedLayerWidget().raster.hasKeyField() && !RasterApiKeysFile.hasApiKey(getSelectedLayerWidget().raster.presetID))
+                    return;
                 RasterProvider.setCurrentBaseRaster(getSelectedLayerWidget().raster);
-                Minecraft.getInstance().gui.screen().onClose();
-            } catch (NullPointerException ignored) {}
+                if (Minecraft.getInstance().gui.screen() == null)
+                    OpenMineMap.LOGGER.error("Unable to close current screen: Client screen is null!");
+                else Minecraft.getInstance().gui.screen().onClose();
+            } catch (NullPointerException ignored) {
+            }
         }).width(200).build();
         this.addRenderableWidget(confirmButton);
 
@@ -67,7 +73,7 @@ public class BaseRasterScreen extends RasterScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor context) {
-        super.extractRenderState(context);
+    public void extractRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
     }
 }

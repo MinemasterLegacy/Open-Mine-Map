@@ -6,9 +6,9 @@ public enum SearchResultType {
     PLAYER,
     LOCATION,
     SEARCH,
-    SEARCHLOCAL;
+    SEARCH_LOCAL;
 
     public boolean isSearchType() {
-        return this == SEARCH || this == SEARCHLOCAL;
+        return this == SEARCH || this == SEARCH_LOCAL;
     }
 }

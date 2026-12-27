@@ -1,6 +1,5 @@
 package net.mmly.openminemap.network;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.resources.Identifier;
@@ -35,17 +34,10 @@ public enum NetworkState {
         currentNetworkState = BAD_CONNECTION;
     }
 
+    @SuppressWarnings("unused")
     public static void resetNetworkState(ClientPacketListener clientPlayNetworkHandler, Minecraft client) {
         PlayersManager.lastReceivedData = NetworkPlayerData.empty();
         currentNetworkState = NOT_CONNECTED;
-    }
-
-    public ChatFormatting getTranslationTextColor() {
-        return switch (this) {
-            case CONNECTED -> ChatFormatting.GREEN;
-            case BAD_CONNECTION -> ChatFormatting.YELLOW;
-            case NOT_CONNECTED -> ChatFormatting.RED;
-        };
     }
 
 }

@@ -8,19 +8,18 @@ import java.util.HashMap;
 
 public class RasterApiKeysFile {
 
-    private static HashMap<Integer, String> apiKeys = new HashMap<>();
+    private static final HashMap<Integer, String> apiKeys = new HashMap<>();
     private static File keyFile = null;
     private static boolean loaded = false;
     private static final int NUM_KEYS = 4;
     private static final String DISCLAIMER_MESSAGE =
-        "!!! WARNING: Do not publicly share or display this file; It contains API Keys !!!"
-    ;
+            "!!! WARNING: Do not publicly share or display this file; It contains API Keys !!!";
 
     private static void establishFile() {
         if (keyFile != null) return;
         try {
             keyFile = new File(TileManager.getRootFile() + "openminemap/apiKeys.txt");
-            keyFile.createNewFile();
+            if (keyFile.createNewFile()) OpenMineMap.LOGGER.info("Created Api Keys file.");
             loaded = true;
         } catch (IOException e) {
             OpenMineMap.LOGGER.warn("Could not discover/create openminemap/apiKeys.txt ; Keys will not be loaded or saved");
@@ -59,7 +58,7 @@ public class RasterApiKeysFile {
             }
             writer.close();
         } catch (IOException e) {
-            OpenMineMap.LOGGER.error("Could not write to api keys file: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Could not write to api keys file: {}", e.getMessage());
         }
     }
 
@@ -81,7 +80,7 @@ public class RasterApiKeysFile {
             }
             reader.close();
         } catch (IOException | NumberFormatException e) {
-            OpenMineMap.LOGGER.error("Could not read from api keys file: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Could not read from api keys file: {}", e.getMessage());
         }
     }
 

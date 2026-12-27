@@ -7,8 +7,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.draw.Justify;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.RequestManager;
 import net.mmly.openminemap.map.MappablePlayer;
@@ -16,16 +17,17 @@ import net.mmly.openminemap.map.PlayersManager;
 import net.mmly.openminemap.maps.OmmMap;
 import net.mmly.openminemap.util.UnitConvert;
 import net.mmly.openminemap.util.Waypoint;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.UUID;
 
 public class SearchBoxLayer extends EditBox {
 
     public static final int MAX_RESULTS = 15; //max number of thing sto be shown, controls the number of widgets to be created
     public static int maxDisplayedResults = 0; //max number of displayed results, controls the max amount that is rendered
     private static int searchScroll = 0;
-    private static boolean displayingSearch = false;
     private static int numDisplayedResults = 0; //current number of displayed results, controls the current amount that is rendered
 
     private static SearchResult[] searchResults = new SearchResult[MAX_RESULTS];
@@ -42,10 +44,6 @@ public class SearchBoxLayer extends EditBox {
         this.setMaxLength(1000);
         instance = this;
         this.setTextColorUneditable(MapScreen.getDarkTextColor());
-    }
-
-    public static int getNumDisplayedResults() {
-        return numDisplayedResults;
     }
 
     public static boolean isResultVisible(int resultNum) {
@@ -105,36 +103,28 @@ public class SearchBoxLayer extends EditBox {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent input) {
+    public boolean keyPressed(@NonNull KeyEvent event) {
         if (searching) return true;
-        if (input.input() == InputConstants.KEY_RETURN && !getValue().isEmpty()) {
+        if (event.input() == InputConstants.KEY_RETURN && !getValue().isEmpty()) {
             MapScreen.getInstance().jumpToBestOption();
             //RequestManager.setSearchRequest(FullscreenMapScreen.getInstance().getSearchBoxContents());
             return true;
         } else {
-            return super.keyPressed(input);
+            return super.keyPressed(event);
         }
     }
 
-    private void drawTopScrollIndicator(GuiGraphicsExtractor context) {
+    private void drawTopScrollIndicator() {
         if (searchScroll == 0) return;
-        UContext.drawDottedHorizontalLine(getX(), getRight(), getY() + height, 0xFFFFFFFF);
+        UGraphics.drawDottedHorizontalLine(getX(), getRight(), getY() + height, 0xFFFFFFFF);
     }
 
-    private void drawBottomScrollIndicator(GuiGraphicsExtractor context) {
+    private void drawBottomScrollIndicator() {
         if (numDisplayedResults + searchScroll == numResults || numDisplayedResults < maxDisplayedResults) return;
         int yOffset = numDisplayedResults * 20;
-        UContext.drawDottedHorizontalLine(getX(), getRight(), getBottom() + yOffset - 1, 0xFFFFFFFF);
+        UGraphics.drawDottedHorizontalLine(getX(), getRight(), getBottom() + yOffset - 1, 0xFFFFFFFF);
     }
 
-    /*
-    private void drawSearchSeperator(DrawContext context) {
-        if (numDisplayedResults <= 2 || !displayingSearch) return;
-        int yOffset = (numDisplayedResults - 2) * 20;
-        context.fill(getX(), getBottom() + yOffset, getRight(), getBottom() + yOffset + 1, 0xFFFFFFFF);
-    }
-
-     */
     private boolean isHoveredOrFocused() {
         return isHovered || isFocused();
     }
@@ -166,7 +156,7 @@ public class SearchBoxLayer extends EditBox {
 
         this.extractRenderState(context);
 
-        if (this.getValue().isEmpty() && this.isVisible() && !this.isHoveredOrFocused()) UContext.drawJustifiedText(
+        if (this.getValue().isEmpty() && this.isVisible() && !this.isHoveredOrFocused()) UGraphics.drawJustifiedText(
                 Component.translatable("omm.search.anything"),
                 Justify.LEFT,
                 getX() + 4,
@@ -177,21 +167,8 @@ public class SearchBoxLayer extends EditBox {
 
 
         if (!visible) return;
-        drawTopScrollIndicator(context);
-        drawBottomScrollIndicator(context);
-        //drawSearchSeperator(context);
-
-        /*
-        if (searching) {
-            context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer, Text.translatable("omm.notification.searching"), getX() + 4, getY() + 6, 0xFF404040);
-            return;
-        }
-
-        if (getText().isEmpty() && isVisible()) { //<Translation>
-            context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer, Text.translatable("omm.search.anything").getString(), getX() + 4, getY() + 6, 0xFF404040);
-        }
-         */
-        //context.drawBorder(getX(), getY(), getX() + width, getY() + height, 0xFF00FF00);
+        drawTopScrollIndicator();
+        drawBottomScrollIndicator();
     }
 
     private void clearSearchResults() {
@@ -210,17 +187,6 @@ public class SearchBoxLayer extends EditBox {
                 return;
             }
         }
-
-        /*
-        if (result.historic) return;
-        if (result.resultType == SearchResultType.SEARCHLOCAL) {
-            searchResults[Math.max(numResults, maxDisplayedResults - 2)] = result;
-        }
-        if (result.resultType == SearchResultType.SEARCH) {
-            searchResults[Math.max(numResults, maxDisplayedResults - 1)] = result;
-        }
-
-         */
     }
 
     private static ArrayList<SearchResult> getSearchHistory() {
@@ -243,10 +209,10 @@ public class SearchBoxLayer extends EditBox {
 
         //If the search text is coordinates, add that as an option
         try {
-            String[] coordinateStrings = this.getValue().trim().replaceAll(",", " ").split(" ");
+            String[] coordinateStrings = this.getValue().trim().replace(",", " ").split(" ");
             coordinateStrings = removeExtra(coordinateStrings);
             double[] coordinateAttempt = UnitConvert.toDecimalDegrees(coordinateStrings[0], coordinateStrings[1]);
-            if (coordinateAttempt != null && !OmmMap.geoCoordsOutOfBounds(coordinateAttempt[0], coordinateAttempt[1])) {
+            if (coordinateAttempt != null && OmmMap.geoCoordsInBounds(coordinateAttempt[0], coordinateAttempt[1])) {
                 addSearchResult(new SearchResult(
                         SearchResultType.COORDINATES,
                         coordinateAttempt[0],
@@ -272,10 +238,14 @@ public class SearchBoxLayer extends EditBox {
         }
 
         //If the search text is a player, add them
+        UUID selfUUID = null;
+        if (Minecraft.getInstance().player == null)
+            OpenMineMap.LOGGER.warn("Client player is null, search results will not attempt to filter client player");
+        else selfUUID = Minecraft.getInstance().player.getUUID();
         for (MappablePlayer player : PlayersManager.getMappablePlayers()) {
             try {
                 if (player.outOfBounds) continue;
-                if (player.stylizedName.getString().toLowerCase().contains(getValue().toLowerCase()) && player.uuid != Minecraft.getInstance().player.getUUID()) {
+                if (player.stylizedName.getString().toLowerCase().contains(getValue().toLowerCase()) && player.uuid != selfUUID) {
                     addSearchResult(new SearchResult(
                             SearchResultType.PLAYER,
                             player.latitude,
@@ -284,7 +254,8 @@ public class SearchBoxLayer extends EditBox {
                             player.stylizedName.getString(),
                             ((int) player.distanceTo(Minecraft.getInstance().player)) + Component.translatable("omm.search.blocks-away").getString()));
                 }
-            } catch (NullPointerException ignored) {}
+            } catch (NullPointerException ignored) {
+            }
         }
 
         for (SearchResult result : getSearchHistory()) {
@@ -294,9 +265,8 @@ public class SearchBoxLayer extends EditBox {
         }
 
         if (getValue().length() >= 3) {
-            displayingSearch = true;
             addSearchResult(new SearchResult(
-                    SearchResultType.SEARCHLOCAL,
+                    SearchResultType.SEARCH_LOCAL,
                     0, 0, false,
                     Component.translatable("omm.search.places").getString(),
                     "Photon"));
@@ -306,12 +276,10 @@ public class SearchBoxLayer extends EditBox {
                     0, 0, false,
                     Component.translatable("omm.search.places").getString(),
                     "Photon"));
-        } else displayingSearch = false;
+        }
 
         //set result widgets
-
         updateResultElements();
-
     }
 
     private static void updateResultElements() {
@@ -336,7 +304,7 @@ public class SearchBoxLayer extends EditBox {
     }
 
     private String[] removeExtra(String[] array) {
-        String[] newArray = new String[] {" ", " "};
+        String[] newArray = new String[]{" ", " "};
         for (String element : array) {
             if (!element.isBlank()) {
                 if (newArray[0].isBlank()) {
@@ -347,7 +315,7 @@ public class SearchBoxLayer extends EditBox {
                 }
             }
         }
-        return new String[] {""}; // Does not have coordinates, so return a short array that will throw an OOB exception
+        return new String[]{""}; // Does not have coordinates, so return a short array that will throw an OOB exception
     }
 
     @Override
@@ -364,9 +332,7 @@ public class SearchBoxLayer extends EditBox {
     public static void scrollMenu(double verticalAmount) {
         if (numResults < maxDisplayedResults) {
             resetScroll();
-        }
-        else
-        if (verticalAmount > 0) {
+        } else if (verticalAmount > 0) {
             searchScroll = Math.max(0, searchScroll - 1);
         } else {
             searchScroll = Math.min(numResults - numDisplayedResults, searchScroll + 1);

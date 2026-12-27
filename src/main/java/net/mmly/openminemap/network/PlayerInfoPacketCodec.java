@@ -2,38 +2,32 @@ package net.mmly.openminemap.network;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.OpenMineMapClient;
 import net.mmly.openminemap.map.PlayersManager;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.UUID;
 
 public class PlayerInfoPacketCodec implements StreamCodec<ByteBuf, NetworkPlayerData> {
 
-    /*
-    public static final Codec<NetworkPlayerData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.fieldOf("PacketVersions").forGetter(NetworkPlayerData::getPacketVersion),
-            Codec.LONG.listOf().fieldOf("MostSigOfUuids").forGetter(NetworkPlayerData::getMostSignificant),
-            Codec.LONG.listOf().fieldOf("LeastSigOfUuids").forGetter(NetworkPlayerData::getLeastSignificant),
-            Codec.FLOAT.listOf().fieldOf("Latitudes").forGetter(NetworkPlayerData::getLatitudes),
-            Codec.FLOAT.listOf().fieldOf("Longitudes").forGetter(NetworkPlayerData::getLongitudes),
-            Codec.SHORT.listOf().fieldOf("EncodedYaws").forGetter(NetworkPlayerData::getEncodedYaws)
-    ).apply(instance, NetworkPlayerData::new));
-    */
-
     private static final int SINGLE_PLAYER_SECTION_LENGTH = 26;
 
     @Override
-    public NetworkPlayerData decode(ByteBuf buf) {
+    public @NonNull NetworkPlayerData decode(ByteBuf buf) {
 
         NetworkState.connectionEstablished();
 
-        int packetVersion = buf.readByte();
+        int packetVersion;
+        if (buf.readableBytes() == 0) packetVersion = Integer.MAX_VALUE;
+        else packetVersion = buf.readByte();
 
         if (OpenMineMapClient.MAX_PACKET_VERSION < packetVersion || buf.readableBytes() % SINGLE_PLAYER_SECTION_LENGTH != 0) {
+            OpenMineMap.LOGGER.error("Received unrecognizable packet from server-side plugin (OpenServerMap). Network players will not be displayed (Packet version {}.", packetVersion);
             NetworkState.connectionErrored();
             buf.readBytes(buf.readableBytes());
-            return null;
+            return NetworkPlayerData.empty();
         }
 
         ArrayList<UUID> uuids = new ArrayList<>();
@@ -52,12 +46,12 @@ public class PlayerInfoPacketCodec implements StreamCodec<ByteBuf, NetworkPlayer
 
         }
 
-        PlayersManager.lastReceivedData = new NetworkPlayerData(packetVersion, uuids, latitude, longitude, encodedYaw);
+        PlayersManager.lastReceivedData = new NetworkPlayerData(uuids, latitude, longitude, encodedYaw);
         return PlayersManager.lastReceivedData;
     }
 
     @Override
-    public void encode(ByteBuf buf, NetworkPlayerData value) {
+    public void encode(@NonNull ByteBuf buf, @NonNull NetworkPlayerData value) {
         //not needed client-side
     }
 }

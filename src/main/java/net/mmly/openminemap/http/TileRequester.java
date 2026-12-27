@@ -53,10 +53,10 @@ public class TileRequester extends Requester<RequestableTile> {
 
         try {
             image = ImageIO.read(inputStream);
-            File out = new File(TileManager.getRootFile() + "openminemap/"+tile.raster.name+"/"+tile.zoom+"/"+tile.x+"-"+tile.y+".png"); //get file for tile
+            File out = new File(TileManager.getRootFile() + "openminemap/" + tile.raster.name + "/" + tile.zoom + "/" + tile.x + "-" + tile.y + ".png"); //get file for tile
             ImageIO.write(image, "png", out); //write tile to disk
         } catch (IOException | SecurityException e) {
-            OpenMineMap.LOGGER.error("Error during tile write: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Error during tile write: {}", e.getMessage());
         }
 
         pendingRequest = null;

@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import net.mmly.openminemap.OpenMineMap;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.enums.OverlayVisibility;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.MapType;
@@ -29,11 +29,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.NoSuchElementException;
-import java.util.function.Supplier;
 
 public class TileManager {
 
-    private static Minecraft client = Minecraft.getInstance();
     private static final HashMap<TileUrl, HashMap<String, Identifier>> rasterTiles = new HashMap<>();
     public static boolean doArtificialZoom;
     public static boolean doReverseScroll;
@@ -43,9 +41,9 @@ public class TileManager {
     private static int themeColor = 0xFF808080;
     public static boolean oldFilesDetected = false;
     public static String cacheName;
-    static LinkedList<LoadableTile> tileLoadQueue = new LinkedList<>();
-    static LinkedList<RegisterableTile> tileRegisteringQueue = new LinkedList<>();
-    protected static ArrayList<TileLoader> loaders = new ArrayList<>();
+    static final LinkedList<LoadableTile> tileLoadQueue = new LinkedList<>();
+    static final LinkedList<RegisterableTile> tileRegisteringQueue = new LinkedList<>();
+    protected static final ArrayList<TileLoader> loaders = new ArrayList<>();
 
     public static int getThemeColor() {
         return themeColor;
@@ -77,7 +75,7 @@ public class TileManager {
 
     private static void purgeRasterTileData(TileUrl raster) {
         for (Identifier identifier : rasterTiles.get(raster).values()) {
-            client.getTextureManager().release(identifier);
+            Minecraft.getInstance().getTextureManager().release(identifier);
         }
     }
 
@@ -112,8 +110,6 @@ public class TileManager {
     }
 
     private static void registerQueue() {
-        //System.out.println("Register Queue:"+TileLoaderManager.tileRegisteringQueue.size());
-        //System.out.println("Dy Length: "+dyLoadedTiles.size());
         for (int i = 0; i < tileRegisteringQueue.size(); i++) {
             RegisterableTile tile;
             try {
@@ -145,7 +141,7 @@ public class TileManager {
     }
 
     public static DrawableMapTile[][] getRangeOfDrawableTiles(int mapPosX, int mapPosY, int mapZoom, int tileRenderSize, int renderAreaWidth, int renderAreaHeight, MapType mapType, TileUrl raster) {
-        /*  mapTileXY: the map coorinates of the center of the screen | map coordinate range is 128 * 2^(zoom+1)
+        /*  mapTileXY: the map coordinates of the center of the screen | map coordinate range is 128 * 2^(zoom+1)
          *  mapZoom: the zoom level of the map
          *  windowHeightXY: [scaled] height and width of window
          *  tileRenderSize: the size of each tile, usually 128 but can change with artificial zoom */
@@ -155,9 +151,9 @@ public class TileManager {
         RequestManager.clearCandidateTile();
 
         int leftBorder = (-renderAreaWidth / 2) + mapPosX;
-        int rightBorder = (renderAreaWidth / 2) - mapPosX;
+        //int rightBorder = (renderAreaWidth / 2) - mapPosX;
         int topBorder = (-renderAreaHeight / 2) + mapPosY;
-        int bottomBorder = (renderAreaHeight / 2) - mapPosY;
+        //int bottomBorder = (renderAreaHeight / 2) - mapPosY;
 
         int firstTileX = (int) Math.floor((double) leftBorder / tileRenderSize);
         int firstTileY = (int) Math.floor((double) topBorder / tileRenderSize);
@@ -169,7 +165,7 @@ public class TileManager {
         for (int j = 0; j < tileCountX; j++) {
             for (int k = 0; k < tileCountY; k++) {
                 tiles[j][k] = /*new DrawableMapTile(*/
-                    getDrawableTile(firstTileX + j, firstTileY + k, mapZoom, tileRenderSize, mapType, raster);
+                        getDrawableTile(firstTileX + j, firstTileY + k, mapZoom, tileRenderSize, mapType, raster);
             }
         }
 
@@ -189,32 +185,15 @@ public class TileManager {
         try { // create or open the base openminemap file for caching
             File ommDirectory = new File(TileManager.getRootFile() + "openminemap");
             if (ommDirectory.mkdir()) { //if directory does not exist
-                OpenMineMap.LOGGER.info("Created openminemap directory at " + ommDirectory.getAbsolutePath());
-            } else { //if directory does exist
-                //System.out.println(Text.literal("OMM Directory Exists: " + ommDirectory.getAbsolutePath()));
+                OpenMineMap.LOGGER.info("Created openminemap directory at {}", ommDirectory.getAbsolutePath());
             }
         } catch (Exception e) {
-            OpenMineMap.LOGGER.error("Could not create openminemap directory: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Could not create openminemap directory: {}", e.getMessage());
         }
-
-        /*
-        for (int i = 0; i < 19; i++) { //create subdirectories for osm zoom levels 0-18
-            try {
-                File cacheDirectory = new File(TileManager.getRootFile() + "openminemap/" + i);
-                if (cacheDirectory.mkdir()) { //if directory does not exist
-                    System.out.println("OMM Directory Creation Success: " + cacheDirectory.getAbsolutePath());
-                } else { //if directory does exist
-                    //System.out.println(Text.literal("OMM Directory Exists: " + cacheDirectory.getAbsolutePath()));
-                }
-            } catch (Exception e) {
-                System.out.println(Text.literal("OMM Directory Error: " + e));
-            }
-        }
-         */
 
         for (int i = 0; i < 19; i++) { //check for old directories that can be deleted (files 0-18)
             if (Files.exists(Path.of(TileManager.getRootFile() + "openminemap/" + i))) {
-                oldFilesDetected = true;
+                oldFilesDetected = true; //todo act on this detection
             }
         }
     }
@@ -223,25 +202,21 @@ public class TileManager {
         //purgeOldFiles();
         cacheName = raster.name;
         try { // create or open the base openminemap file for caching
-            File cacheDirectory = new File(TileManager.getRootFile() + "openminemap/"+cacheName+"/");
+            File cacheDirectory = new File(TileManager.getRootFile() + "openminemap/" + cacheName + "/");
             if (cacheDirectory.mkdir()) { //if directory does not exist
-                OpenMineMap.LOGGER.info("Created tile cache directory at " + cacheDirectory.getAbsolutePath());
-            } else { //if directory does exist
-                //System.out.println(Text.literal("Cache Directory Exists: " + cacheDirectory.getAbsolutePath()));
+                OpenMineMap.LOGGER.info("Created tile cache directory at {}", cacheDirectory.getAbsolutePath());
             }
         } catch (Exception e) {
-            OpenMineMap.LOGGER.error("Could not create tile cache directory: " + e.getMessage());
+            OpenMineMap.LOGGER.error("Could not create tile cache directory: {}", e.getMessage());
         }
         for (int i = 0; i < 19; i++) { //create subdirectories for osm zoom levels 0-18
             try {
                 File zoomDirectory = new File(TileManager.getRootFile() + "openminemap/" + cacheName + "/" + i);
                 if (zoomDirectory.mkdir()) { //if directory does not exist
-                    OpenMineMap.LOGGER.info("Created tile cache subdirectory at " + zoomDirectory.getAbsolutePath());
-                } else { //if directory does exist
-                    //System.out.println(Text.literal("Zoom Directory Exists: " + zoomDirectory.getAbsolutePath()));
+                    OpenMineMap.LOGGER.info("Created tile cache subdirectory at {}", zoomDirectory.getAbsolutePath());
                 }
             } catch (Exception e) {
-                OpenMineMap.LOGGER.error("Could not create tile cache subdirectory: " + e.getMessage());
+                OpenMineMap.LOGGER.error("Could not create tile cache subdirectory: {}", e.getMessage());
             }
         }
         TileLoader.resetCacheSize();
@@ -253,16 +228,17 @@ public class TileManager {
         File newDir = fileFromOmmDir(newDirName);
 
         if (!oldDir.exists()) {
-            OpenMineMap.LOGGER.error("Could not rename directory \"" + oldDirName + "\" to \"" + newDirName + "\": Old directory does not exist.");
+            OpenMineMap.LOGGER.error("Could not rename directory \"{}\" to \"{}\": Old directory does not exist.", oldDirName, newDirName);
             return false;
         }
         if (newDir.exists()) {
-            OpenMineMap.LOGGER.error("Could not rename directory \"" + oldDirName + "\" to \"" + newDirName + "\": New directory already exists.");
+            OpenMineMap.LOGGER.error("Could not rename directory \"{}\" to \"{}\": New directory already exists.", oldDirName, newDirName);
             return false;
         }
 
         boolean success = oldDir.renameTo(newDir);
-        if (!success) OpenMineMap.LOGGER.error("Could not rename directory \"" + oldDirName + "\" to \"" + newDirName + "\": Renaming faled.");
+        if (!success)
+            OpenMineMap.LOGGER.error("Could not rename directory \"{}\" to \"{}\": Renaming failed.", oldDirName, newDirName);
         return success;
     }
 
@@ -294,17 +270,18 @@ public class TileManager {
 
             //If tile is loaded to memory
             if (rasterTiles.get(raster).containsKey(thisKey)) {
-                if (!rasterTiles.get(raster).get(thisKey).equals(getLoadingIdentifier(raster.layerType))) return new DrawableMapTile(
-                        rasterTiles.get(raster).get(thisKey),
-                        tileX * tileRenderSize,
-                        tileY * tileRenderSize,
-                        tileRenderSize
-                );
+                if (!rasterTiles.get(raster).get(thisKey).equals(getLoadingIdentifier(raster.layerType)))
+                    return new DrawableMapTile(
+                            rasterTiles.get(raster).get(thisKey),
+                            tileX * tileRenderSize,
+                            tileY * tileRenderSize,
+                            tileRenderSize
+                    );
             }
 
             if (
                 //try to load image from cache; return true when it should be loaded from the raster provider
-                registerDynamicIdentifier(tileX, tileY, mapZoom, raster)
+                    registerDynamicIdentifier(tileX, tileY, mapZoom, raster)
             ) {
                 RequestManager.considerTile(tileX, tileY, mapZoom, tileRenderSize, mapType, raster);
             }
@@ -353,13 +330,12 @@ public class TileManager {
             //throw new Exception(); //to trigger the catch code and return an error tile
 
         } catch (Exception e) {
-            OpenMineMap.LOGGER.warn("Error while getting tile: " + e);
-            e.printStackTrace();
+            OpenMineMap.LOGGER.warn("Error while getting tile: {}", e.getMessage());
             return new DrawableMapTile(
-                getErrorIdentifier(raster.layerType),
-                tileX * tileRenderSize,
-                tileY * tileRenderSize,
-                tileRenderSize
+                    getErrorIdentifier(raster.layerType),
+                    tileX * tileRenderSize,
+                    tileY * tileRenderSize,
+                    tileRenderSize
             );
         }
     }
@@ -378,7 +354,7 @@ public class TileManager {
 
         //System.out.println("will test cache for tile " + thisKey + " of raster " + raster.name);
 
-        File f = new File(getRootFile() + "openminemap/"+raster.name+"/"+tile.zoom+"/"+tile.x+"-"+tile.y+".png");
+        File f = new File(getRootFile() + "openminemap/" + raster.name + "/" + tile.zoom + "/" + tile.x + "-" + tile.y + ".png");
 
         // If true, tile is currently being requested/written, so act as if it doesn't exist and return for now
         // a placeholder will be determined by the code that follows this method call
@@ -395,19 +371,15 @@ public class TileManager {
     }
 
     public static void initializeConfigParameters() {
-        doArtificialZoom = ConfigOptions.ARTIFICIAL_ZOOM.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF);
-        mouseZoomStrength = ConfigOptions.ZOOM_STRENGTH.getAsDouble();
-        doReverseScroll = ConfigOptions.REVERSE_SCROLL.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF);
-        showPlayers = OverlayVisibility.fromString(ConfigOptions.SHOW_PLAYERS.getAsStringFromValues(ConfigOptions.Values.VISIBILITY));
-        showDirectionIndicators = OverlayVisibility.fromString(ConfigOptions.SHOW_DIRECTION_INDICATORS.getAsStringFromValues(ConfigOptions.Values.VISIBILITY));
-        MapScreen.backingColor = ColorUtil.argb((int) (ConfigOptions.INTERFACE_OPACITY.getAsDouble() * 255), 0, 0, 0);
-        String textColor = ConfigOptions.TEXT_COLOR.getAsString();
+        doArtificialZoom = ConfigOption.ARTIFICIAL_ZOOM.getAsBooleanFromValues(ConfigOption.Values.ON_OFF);
+        mouseZoomStrength = ConfigOption.ZOOM_STRENGTH.getAsDouble();
+        doReverseScroll = ConfigOption.REVERSE_SCROLL.getAsBooleanFromValues(ConfigOption.Values.ON_OFF);
+        showPlayers = OverlayVisibility.fromString(ConfigOption.SHOW_PLAYERS.getAsStringFromValues(ConfigOption.Values.VISIBILITY));
+        showDirectionIndicators = OverlayVisibility.fromString(ConfigOption.SHOW_DIRECTION_INDICATORS.getAsStringFromValues(ConfigOption.Values.VISIBILITY));
+        MapScreen.backingColor = ColorUtil.argb((int) (ConfigOption.INTERFACE_OPACITY.getAsDouble() * 255), 0, 0, 0);
+        String textColor = ConfigOption.TEXT_COLOR.getAsString();
         if (textColor.equals("rainbow")) MapScreen.setPlainTextColor(0xFF7f7f7f, true);
         else MapScreen.setPlainTextColor(Color.decode(textColor).getRGB(), false);
-    }
-
-    public static File lockFileOf(LoadableTile tile) {
-        return new File(TileManager.getRootFile() + "openminemap/"+tile.raster.name+"/"+tile.zoom+"/"+tile.x+"-"+tile.y+".lock");
     }
 
     public static void stopLoaders() {

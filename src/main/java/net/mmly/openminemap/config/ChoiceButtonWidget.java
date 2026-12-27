@@ -4,33 +4,36 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.InputWithModifiers;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.minecraft.network.chat.Component;
+import net.mmly.openminemap.OpenMineMapClient;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.List;
 
 public class ChoiceButtonWidget extends Button implements ConfigChoice {
 
-    List<String> options;
-    int selection;
-    net.minecraft.network.chat.Component message;
-    ConfigOptions configOption;
-    AnchorWidget anchor;
-    boolean optionIsLiteral;
+    private final List<String> options;
+    private final ConfigOption configOption;
+    private final Component message;
+    private AnchorWidget anchor;
+    private int selection;
+    private final boolean optionIsLiteral;
 
-    protected ChoiceButtonWidget(List<String> options, ConfigOptions configOption, boolean optionIsLiteral) {
-        super(0, -100, 120, 20, net.minecraft.network.chat.Component.empty(), (buttonWidget) -> {buttonWidget.onPress(null);}, Button.DEFAULT_NARRATION);
+    protected ChoiceButtonWidget(List<String> options, ConfigOption configOption, boolean optionIsLiteral) {
+        super(0, -100, 120, 20, Component.empty(), (buttonWidget) -> buttonWidget.onPress(OpenMineMapClient.NULL_EVENT), Button.DEFAULT_NARRATION);
         this.options = options;
-        this.message = net.minecraft.network.chat.Component.translatable(configOption.message);
-        this.setTooltip(Tooltip.create(net.minecraft.network.chat.Component.translatable(configOption.tooltip)));
+        this.message = Component.translatable(configOption.message);
+        this.setTooltip(Tooltip.create(Component.translatable(configOption.tooltip)));
         this.configOption = configOption;
         selection = getSelectedOption();
         this.optionIsLiteral = optionIsLiteral;
         refreshMessage();
     }
 
-    protected ChoiceButtonWidget(List<String> options, ConfigOptions configOption) {
+    protected ChoiceButtonWidget(List<String> options, ConfigOption configOption) {
         this(options, configOption, false);
     }
 
@@ -43,28 +46,23 @@ public class ChoiceButtonWidget extends Button implements ConfigChoice {
     }
 
     private String getTranslatedOption(String option) {
-         if (optionIsLiteral) return option;
-         return net.minecraft.network.chat.Component.translatable("omm.config.state."+(option.toLowerCase())).getString();
+        if (optionIsLiteral) return option;
+        return Component.translatable("omm.config.state." + (option.toLowerCase())).getString();
     }
 
     @Override
-    public void onPress(InputWithModifiers input) {
+    public void onPress(@NonNull InputWithModifiers input) {
         cycleOption();
     }
 
     private void refreshMessage() {
-        this.setMessage(net.minecraft.network.chat.Component.nullToEmpty(message.getString() + ": " + getTranslatedOption(options.get(selection))));
+        this.setMessage(Component.nullToEmpty(message.getString() + ": " + getTranslatedOption(options.get(selection))));
     }
 
     private void cycleOption() {
         selection++;
         selection %= options.size();
         refreshMessage();
-    }
-
-    @Deprecated
-    protected Button getButtonWidget() {
-        return this;
     }
 
     @Override
@@ -77,14 +75,13 @@ public class ChoiceButtonWidget extends Button implements ConfigChoice {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor context) {
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
-        this.extractDefaultSprite(context);
-        this.extractDefaultLabel(context.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
-        //context.fill(getX(), getY(), getRight(), getBottom(), 0x3300FF00);
+        this.extractDefaultSprite(graphics);
+        this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
     }
 
 }

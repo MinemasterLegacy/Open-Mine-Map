@@ -13,9 +13,6 @@ public class PolygonTriangulator {
 
     public static double[][][] triangulate(double[][] polygon) {
 
-        //System.out.println(Arrays.toString(polygon[0]));
-        //System.out.println(Arrays.toString(polygon[polygon.length - 1]));
-
         if (Arrays.equals(polygon[0], polygon[polygon.length - 1])) {
             polygon = Arrays.copyOfRange(polygon, 0, polygon.length - 1);
         }
@@ -52,7 +49,7 @@ public class PolygonTriangulator {
                     }
                     if (l == corners) {   //  A usable triangle has been found.
                         //  Here, you would add the triangle to your list, but in this example code, we will just draw it instead.
-                        triangles[corners - 3] = new double[][] {{X[i], Y[i]}, {X[j], Y[j]}, {X[k], Y[k]}};
+                        triangles[corners - 3] = new double[][]{{X[i], Y[i]}, {X[j], Y[j]}, {X[k], Y[k]}};
                         //  Reduce the remaining polygon to exclude the just-drawn triangle.
                         corners--;
                         for (l = j; l < corners; l++) {
@@ -108,16 +105,16 @@ public class PolygonTriangulator {
             Y[i] = polygonArray[i][1];
         }
 
-        return new double[][] {X, Y};
+        return new double[][]{X, Y};
     }
 
     private static boolean pointInsideTriangle(double Ax, double Ay, double Bx, double By, double Cx, double Cy, double x, double y) {
         boolean inside = false;
 
-        if ((x!=Ax || y!=Ay) && (x!=Bx || y!=By) && (x!=Cx || y!=Cy)) {
-            if ((Ay<y && By>=y || By<y && Ay>=y) && Ax+(y-Ay)/(By-Ay)*(Bx-Ax)<x) inside = !inside;
-            if ((By<y && Cy>=y || Cy<y && By>=y) && Bx+(y-By)/(Cy-By)*(Cx-Bx)<x) inside = !inside;
-            if ((Cy<y && Ay>=y || Ay<y && Cy>=y) && Cx+(y-Cy)/(Ay-Cy)*(Ax-Cx)<x) inside = !inside;
+        if ((x != Ax || y != Ay) && (x != Bx || y != By) && (x != Cx || y != Cy)) {
+            if ((Ay < y && By >= y || By < y && Ay >= y) && Ax + (y - Ay) / (By - Ay) * (Bx - Ax) < x) inside = true;
+            if ((By < y && Cy >= y || Cy < y && By >= y) && Bx + (y - By) / (Cy - By) * (Cx - Bx) < x) inside = !inside;
+            if ((Cy < y && Ay >= y || Ay < y && Cy >= y) && Cx + (y - Cy) / (Ay - Cy) * (Ax - Cx) < x) inside = !inside;
         }
 
         return inside;

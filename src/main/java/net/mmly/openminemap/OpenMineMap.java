@@ -5,14 +5,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class OpenMineMap implements ModInitializer {
-	public static final String MOD_ID = "Openminemap";
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final String MOD_ID = "Openminemap";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     // YOU UNDERESTIMATE MY POWER!
     //   .. / ... .... .- .-.. .-.. / -... . / --. --- -.. !!!
 
-	@Override
-	public void onInitialize() {
+    @Override
+    public void onInitialize() {
 
-	}
+    }
 }

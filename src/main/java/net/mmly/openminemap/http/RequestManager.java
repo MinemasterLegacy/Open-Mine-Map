@@ -1,7 +1,7 @@
 package net.mmly.openminemap.http;
 
 import net.minecraft.client.Minecraft;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.hud.HudMap;
 import net.mmly.openminemap.map.RequestableTile;
@@ -16,12 +16,13 @@ import java.util.HashMap;
 
 public class RequestManager {
 
-    protected static ArrayList<Requester> requesters = new ArrayList<>();
+    @SuppressWarnings("rawtypes")
+    protected static final ArrayList<Requester> requesters = new ArrayList<>();
     protected static SearchResult[] searchResults = null;
     protected static boolean claimsLoaded = true;
     protected static InputStream claims = null;
     protected static RequestableTile candidateTile = null;
-    protected static HashMap<TileUrl, TileRequester> tileRequesters = new HashMap<>();
+    protected static final HashMap<TileUrl, TileRequester> tileRequesters = new HashMap<>();
 
     public static void reverseSearch(double lat, double lon) {
         ReverseSearchRequester requester = new ReverseSearchRequester();
@@ -48,8 +49,8 @@ public class RequestManager {
         searchResults = null;
     }
 
-    public static boolean claimsLoaded() {
-        return claimsLoaded;
+    public static boolean claimsNotLoaded() {
+        return !claimsLoaded;
     }
 
     public static InputStream getClaims() {
@@ -57,12 +58,12 @@ public class RequestManager {
     }
 
     public static void loadClaims() {
-        if (!claimsLoaded) return;
+        if (claimsNotLoaded()) return;
         claimsLoaded = false;
         new Requester<>(false, 1000, "Claims") {
             @Override
             public void request() {
-                claims = get("https://api.buildtheearth.net/api/v1/claims/geojson" + (ConfigOptions.HIDDEN_CLAIMS.getAsBooleanFromValues(ConfigOptions.Values.ON_OFF) ? "" : "?active=true"));
+                claims = get("https://api.buildtheearth.net/api/v1/claims/geojson" + (ConfigOption.HIDDEN_CLAIMS.getAsBooleanFromValues(ConfigOption.Values.ON_OFF) ? "" : "?active=true"));
                 claimsLoaded = true;
             }
         }.start();
@@ -79,11 +80,6 @@ public class RequestManager {
         if (!tileRequesters.containsKey(raster)) return;
         tileRequesters.get(raster).stopThread();
         tileRequesters.remove(raster);
-    }
-
-    public static void startTileRequester() {
-        //tileRequester = new TileRequester(true);
-        //tileRequester.start();
     }
 
     public static void clearCandidateTile() {
@@ -107,7 +103,8 @@ public class RequestManager {
         if (raster == null) return;
         int proximityScore;
         if (x == 0 && y == 0 && zoom == 0) proximityScore = 0;
-        else proximityScore = (int) Math.sqrt(Math.pow(getMapCenterX() - ((x + 0.5) * tileRenderSize) , 2) + Math.pow(getMapCenterY() - ((y + 0.5) * tileRenderSize) , 2));
+        else
+            proximityScore = (int) Math.sqrt(Math.pow(getMapCenterX() - ((x + 0.5) * tileRenderSize), 2) + Math.pow(getMapCenterY() - ((y + 0.5) * tileRenderSize), 2));
         if (candidateTile == null) {
             candidateTile = new RequestableTile(x, y, zoom, proximityScore, raster);
             return;
@@ -119,7 +116,7 @@ public class RequestManager {
 
     public static void pushTileRequest(MapType mapType, TileUrl raster) {
         if (candidateTile == null) return;
-        if (ConfigOptions.__DISABLE_WEB_REQUESTS.getAsBoolean()) return;
+        if (ConfigOption.__DISABLE_WEB_REQUESTS.getAsBoolean()) return;
         if (tileRequesters.get(raster).pendingRequest == null && currentPriorityMapType() == mapType) {
             tileRequesters.get(raster).setPendingRequest(candidateTile);
         }
@@ -133,6 +130,7 @@ public class RequestManager {
         return Minecraft.getInstance().gui.screen() == null ? MapType.HUD : MapType.FULLSCREEN;
     }
 
+    @SuppressWarnings("rawtypes")
     public static void stopAll() {
         for (Requester requester : requesters) requester.interrupt();
     }

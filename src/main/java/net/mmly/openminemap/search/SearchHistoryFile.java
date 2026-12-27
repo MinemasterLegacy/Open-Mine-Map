@@ -11,19 +11,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 
 public class SearchHistoryFile {
-    private static boolean loaded = false;
     private static File histoyFile = null;
     private static ArrayList<SearchHistoryEntry> searchHistory = new ArrayList<>();
-    private static ArrayList<SearchResult> historyAsResults = new ArrayList<>();
+    private static final ArrayList<SearchResult> historyAsResults = new ArrayList<>();
     private static final int TERM_LIMIT = 50;
 
     public static void establishFile() {
         if (histoyFile != null) return;
         try {
             histoyFile = new File(TileManager.getRootFile() + "openminemap/searchHistory.json");
-            histoyFile.createNewFile();
+            if (histoyFile.createNewFile()) OpenMineMap.LOGGER.info("Created Search History file.");
             readFromFile();
-            loaded = true;
         } catch (IOException e) {
             OpenMineMap.LOGGER.warn("Could not discover/create openminemap/searchHistory.json ; History will not be loaded or saved");
         }
@@ -57,12 +55,11 @@ public class SearchHistoryFile {
             if (historyEntries == null) return;
             searchHistory = new ArrayList<>(Arrays.asList(historyEntries));
             for (SearchHistoryEntry entry : searchHistory) {
-                historyAsResults.add(SearchResult.historic(entry.term, entry.bounded));
+                historyAsResults.add(SearchResult.historic(entry.term(), entry.bounded()));
             }
         } catch (IOException e) {
             searchHistory = new ArrayList<>();
-            OpenMineMap.LOGGER.error("Error while reading search history, history will not be loaded: ");
-            e.printStackTrace();
+            OpenMineMap.LOGGER.error("Error while reading search history, history will not be loaded: {}", e.getMessage());
         }
     }
 
@@ -73,11 +70,11 @@ public class SearchHistoryFile {
             writer.write(gson.toJson(searchHistory.toArray()));
             writer.close();
         } catch (IOException | JsonParseException e) {
-            OpenMineMap.LOGGER.error("Unable to write history to searchHistory.json: ");
-            e.printStackTrace();
+            OpenMineMap.LOGGER.error("Unable to write history to searchHistory.json: {}", e.getMessage());
         }
     }
 
+    @SuppressWarnings("unchecked")
     public static ArrayList<SearchResult> getHistoryAsResults() {
         return (ArrayList<SearchResult>) historyAsResults.clone();
     }
@@ -86,7 +83,7 @@ public class SearchHistoryFile {
         int i = 0;
         for (SearchResult result : historyAsResults) {
             if (result == historicResult) {
-                SearchResult[] results = searchHistory.get(i).results;
+                SearchResult[] results = searchHistory.get(i).results();
                 SearchResult[] returnArray = new SearchResult[SearchBoxLayer.MAX_RESULTS];
                 System.arraycopy(results, 0, returnArray, 0, results.length);
                 return returnArray;
@@ -97,7 +94,7 @@ public class SearchHistoryFile {
     }
 
     private static SearchResult[] getErrorResult() {
-        return (new SearchResult[] {
+        return (new SearchResult[]{
                 new SearchResult(
                         SearchResultType.LOCATION,
                         Double.NaN,
@@ -113,14 +110,5 @@ public class SearchHistoryFile {
 
 }
 
-class SearchHistoryEntry {
-    final String term;
-    final boolean bounded;
-    final SearchResult[] results;
-
-    public SearchHistoryEntry(String term, SearchResult[] results, boolean bounded) {
-        this.term = term;
-        this.results = results;
-        this.bounded = bounded;
-    }
+record SearchHistoryEntry(String term, SearchResult[] results, boolean bounded) {
 }

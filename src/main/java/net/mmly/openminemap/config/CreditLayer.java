@@ -19,31 +19,32 @@ public class CreditLayer extends AbstractWidget {
     private static final MutableComponent TEXT = Component.literal("By MinemasterLegacy");
     private static final MutableComponent UNDERLINED_TEXT = Component.literal("By MinemasterLegacy").withStyle(ChatFormatting.UNDERLINE);
 
-    public CreditLayer(int x, int y) {
-        super(x, y, Minecraft.getInstance().font.width(TEXT) + 4, 12, Component.empty());
+    public CreditLayer() {
+        super(0, 0, Minecraft.getInstance().font.width(TEXT) + 4, 12, Component.empty());
     }
 
     @Override
     protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor context) {
-        //context.fill(getX(), getY(), getX() + this.width, getY() + this.height, 0xFFFFFFFF);
         if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
     }
 
     @Override
-    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
+    }
 
     public void drawWidget(GuiGraphicsExtractor context, Font textRenderer) {
-        context.text(textRenderer,
+        context.text(
+                textRenderer,
                 isHovered() ? UNDERLINED_TEXT : TEXT,
                 getX() + 2,
                 getY() + 1,
                 TEXT_COLOR,
-                true);
+                true
+        );
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        //FullscreenMapScreen.openBugReportScreen();
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         MapScreen.openLinkScreen("https://github.com/MinemasterLegacy/", ConfigScreen.getInstance(), false);
     }
 }

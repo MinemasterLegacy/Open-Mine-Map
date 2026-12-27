@@ -7,39 +7,40 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.mmly.openminemap.draw.UContext;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.draw.UGraphics;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.enums.WebIcon;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.util.ConfigFile;
+import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigChoice{
+public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigChoice {
 
-    AnchorWidget anchor;
     private final ArrayList<WebIcon> highlighted = new ArrayList<>();
+    private final List<WebIcon> icons; //todo make this take a dynamic list of icons in some way (for context menu future usage)
+    private final ConfigOption configOption;
+    private AnchorWidget anchor;
     private int[] iconPositions;
-    List<WebIcon> options;
-    int highlightedIcon = -1;
+    private int highlightedIcon = -1;
 
-    public ChoiceMultiSelectWidget(List<WebIcon> options, ConfigOptions configOptions) {
+    public ChoiceMultiSelectWidget(List<WebIcon> icons, ConfigOption option) {
         super(0, -100, 200, 20, Component.nullToEmpty(""));
+        this.icons = icons;
+        this.configOption = option;
 
-        this.options = options;
-
-        for (String s : ConfigOptions.WEB_OPTIONS.getAsString().split(",")) {
+        for (String s : option.getAsString().split(",")) {
             WebIcon icon = WebIcon.getEnumFromName(s);
             if (icon != null) highlighted.add(icon);
         }
-
     }
 
     private void calculateIconPositions() {
-        iconPositions = new int[options.size()];
+        iconPositions = new int[icons.size()];
 
-        int numIcons = options.size();
+        int numIcons = icons.size();
         double spacePerIcon = (double) (width - 2) / numIcons;
         int margin = (int) ((spacePerIcon - 12) / 2);
 
@@ -49,7 +50,7 @@ public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigCho
     }
 
     private int getIconPosition(WebIcon icon) {
-        return iconPositions[options.indexOf(icon)];
+        return iconPositions[icons.indexOf(icon)];
     }
 
     @Override
@@ -61,14 +62,14 @@ public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigCho
     public void writeParameterToFile() {
         StringBuilder value = new StringBuilder();
         for (WebIcon icon : WebIcon.ORDERED_LIST) {
-            if (highlighted.contains(icon)) value.append(icon.imageName).append(",");
+            if (highlighted.contains(icon)) value.append(icon.IMG_NAME).append(",");
         }
-        if (!value.isEmpty()) value.deleteCharAt(value.length()-1);
-        ConfigFile.writeParameter(ConfigOptions.WEB_OPTIONS, value.toString());
+        if (!value.isEmpty()) value.deleteCharAt(value.length() - 1);
+        ConfigFile.writeParameter(configOption, value.toString());
     }
 
     private void calculateHighlightedIcon(int mouseX, int mouseY) {
-        for (int i = 0; i < options.size(); i++) {
+        for (int i = 0; i < icons.size(); i++) {
             if (getX() + iconPositions[i] < mouseX && getY() + 2 < mouseY && getX() + iconPositions[i] + 12 >= mouseX && getBottom() - 2 >= mouseY) {
                 highlightedIcon = i;
                 return;
@@ -78,49 +79,48 @@ public class ChoiceMultiSelectWidget extends AbstractWidget implements ConfigCho
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent click, boolean doubled) {
         if (highlightedIcon < 0) return;
-        WebIcon icon = options.get(highlightedIcon);
+        WebIcon icon = icons.get(highlightedIcon);
         if (highlighted.contains(icon)) highlighted.remove(icon);
         else highlighted.add(icon);
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (!anchor.drawNow) return;
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
 
         if (iconPositions == null) calculateIconPositions();
-        calculateHighlightedIcon(context.mouseX(), context.mouseY());
+        calculateHighlightedIcon(graphics.mouseX(), graphics.mouseY());
 
-        UContext.setContext(context);
-        context.fill(getX(), getY(), getRight(), getBottom(), 0xFF000000);
-        context.enableScissor(getX(), getY(), getRight(), getBottom());
+        UGraphics.setGraphics(graphics);
+        graphics.fill(getX(), getY(), getRight(), getBottom(), 0xFF000000);
+        graphics.enableScissor(getX(), getY(), getRight(), getBottom());
 
         for (WebIcon icon : WebIcon.ORDERED_LIST) {
             if (highlighted.contains(icon)) {
-                UContext.drawTexture(icon.highlight, getX() + getIconPosition(icon), getY() + 2, 12, 16);
+                UGraphics.drawTexture(icon.TEX_HIGHLIGHT, getX() + getIconPosition(icon), getY() + 2, 12, 16);
             }
-            if (options.indexOf(icon) == highlightedIcon) {
-                UContext.setTextureAlpha(0x7f);
-                UContext.drawTexture(icon.highlight, getX() + getIconPosition(icon), getY() + 2, 12, 16);
-                UContext.resetTextureAlpha();
+            if (icons.indexOf(icon) == highlightedIcon) {
+                UGraphics.setTextureAlpha(0x7f);
+                UGraphics.drawTexture(icon.TEX_HIGHLIGHT, getX() + getIconPosition(icon), getY() + 2, 12, 16);
+                UGraphics.resetTextureAlpha();
             }
-            UContext.drawTexture(icon.icon, getX() + getIconPosition(icon) + 1, getY() + 3, 10, 14);
+            UGraphics.drawTexture(icon.TEX_ICON, getX() + getIconPosition(icon) + 1, getY() + 3, 10, 14);
         }
-        UContext.borderWidget(this, isFocused() ? 0xFFFFFFFF : 0xFF7f7f7f);
-        context.disableScissor();
+        UGraphics.borderWidget(this, isFocused() ? 0xFFFFFFFF : 0xFF7f7f7f);
+        graphics.disableScissor();
 
         if (highlightedIcon > -1) {
-            context.setTooltipForNextFrame(Minecraft.getInstance().font, options.get(highlightedIcon).tooltipText, context.mouseX(), context.mouseY());
-            context.requestCursor(CursorTypes.POINTING_HAND);
+            graphics.setTooltipForNextFrame(Minecraft.getInstance().font, icons.get(highlightedIcon).TEXT, graphics.mouseX(), graphics.mouseY());
+            graphics.requestCursor(CursorTypes.POINTING_HAND);
         }
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
-
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
     }
 }

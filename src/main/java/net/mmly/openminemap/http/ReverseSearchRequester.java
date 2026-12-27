@@ -39,8 +39,7 @@ public class ReverseSearchRequester extends LocationJsonRequester<double[]> {
         SearchResult result = reverseSearchRequest(pendingRequest[0], pendingRequest[1]);
         if (noResults) {
             MapScreen.addNotification(new Notification(Component.translatable("omm.search.no-results")));
-        }
-        else if (result == null) {
+        } else if (result == null) {
             MapScreen.addNotification(new Notification(Component.translatable("omm.notification.something-wrong")));
         } else {
             try {

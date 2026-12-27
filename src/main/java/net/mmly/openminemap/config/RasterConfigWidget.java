@@ -5,17 +5,19 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.gui.AnchorWidget;
 import net.mmly.openminemap.raster.ViewSetRastersScreen;
+import org.jspecify.annotations.NonNull;
 
 public class RasterConfigWidget extends Button implements ConfigChoice {
 
-    AnchorWidget anchor;
+    private AnchorWidget anchor;
 
     public RasterConfigWidget(net.minecraft.network.chat.Component message) {
-        super(0, -100, 200, 20, message, button -> {}, Button.DEFAULT_NARRATION);
-        this.setTooltip(Tooltip.create(net.minecraft.network.chat.Component.translatable(ConfigOptions.TILE_MAP_URL.tooltip)));
+        super(0, -100, 200, 20, message, _ -> {
+        }, Button.DEFAULT_NARRATION);
+        this.setTooltip(Tooltip.create(net.minecraft.network.chat.Component.translatable(ConfigOption.TILE_MAP_URL.tooltip)));
     }
 
     @Override
@@ -27,17 +29,19 @@ public class RasterConfigWidget extends Button implements ConfigChoice {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor context) {
-        if (!anchor.drawNow) {return; }
+    protected void extractContents(@NonNull GuiGraphicsExtractor graphics) {
+        if (!anchor.drawNow) {
+            return;
+        }
         this.setX(anchor.getX());
         this.setY(anchor.getY());
         this.width = anchor.getWidth();
-        this.extractDefaultSprite(context);
-        this.extractDefaultLabel(context.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
+        this.extractDefaultSprite(graphics);
+        this.extractDefaultLabel(graphics.textRendererForWidget(this, GuiGraphicsExtractor.HoveredTextEffects.NONE));
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         Minecraft.getInstance().gui.setScreen(
                 new ViewSetRastersScreen(true)
         );

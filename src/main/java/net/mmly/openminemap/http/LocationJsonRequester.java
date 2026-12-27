@@ -19,7 +19,7 @@ public abstract class LocationJsonRequester<T> extends Requester<T> {
     }
 
     public final SearchResult[] getErrorResult() {
-        return (new SearchResult[] {
+        return (new SearchResult[]{
                 new SearchResult(
                         SearchResultType.LOCATION,
                         Double.NaN,
@@ -33,7 +33,7 @@ public abstract class LocationJsonRequester<T> extends Requester<T> {
     }
 
     public final SearchResult[] getBlankResult() {
-        return (new SearchResult[] {
+        return (new SearchResult[]{
                 new SearchResult(
                         SearchResultType.LOCATION,
                         Double.NaN,
@@ -46,6 +46,7 @@ public abstract class LocationJsonRequester<T> extends Requester<T> {
         });
     }
 
+    @SuppressWarnings("rawtypes")
     protected final SearchResult[] parseLocationJson(InputStream stream) {
         Gson gson = new Gson();
         ArrayList<SearchResult> results = new ArrayList<>();
@@ -65,8 +66,8 @@ public abstract class LocationJsonRequester<T> extends Requester<T> {
 
         ArrayList features = (ArrayList) returnedResult.get("features");
 
-        for (int i = 0; i < features.size(); i++) {
-            Map feature = (Map) (features.get(i));
+        for (Object featureObject : features) {
+            Map feature = (Map) featureObject;
             Map geometry = (Map) feature.get("geometry");
             Map properties = (Map) feature.get("properties");
             ArrayList coords = (ArrayList) geometry.get("coordinates");
@@ -80,7 +81,7 @@ public abstract class LocationJsonRequester<T> extends Requester<T> {
 
             ArrayList extentList = (ArrayList) properties.get("extent");
             double[] extent = null;
-            if (extentList != null) extent = new double[] {
+            if (extentList != null) extent = new double[]{
                     (double) extentList.get(1),
                     (double) extentList.get(3),
                     (double) extentList.get(0),

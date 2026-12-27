@@ -10,8 +10,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.mmly.openminemap.draw.UContext;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.draw.UGraphics;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.hud.HudMap;
 import net.mmly.openminemap.map.DrawableClaim;
 import net.mmly.openminemap.maps.OmmMap;
@@ -23,28 +23,27 @@ import java.util.function.BooleanSupplier;
 
 public class ToggleButtonLayer extends AbstractWidget {
 
-    private int lastCheckedButton = 0;
-    private final Type type;
+    private final Type TYPE;
 
     public ToggleButtonLayer(int x, int y, Type type) {
-        super(x, y, 20,20, Component.nullToEmpty(""));
-        this.type = type;
+        super(x, y, 20, 20, Component.nullToEmpty(""));
+        this.TYPE = type;
         setOwnTooltip();
     }
 
-    public void draw(GuiGraphicsExtractor context) {
-        if (MapScreen.semiTransparentUi) UContext.setTextureAlpha(UContext.SEMI_TRANSPARENT_UI_ALPHA);
+    public void draw() {
+        if (MapScreen.semiTransparentUi) UGraphics.setTextureAlpha(UGraphics.SEMI_TRANSPARENT_UI_ALPHA);
         if (!ButtonLayer.texturedButtons) {
-            UContext.drawButtonOnWidget(this, false, isHovered());
-            UContext.drawTexture(type.getShadowIdentifier(isOn()), getX() + 1, getY() + 1, getWidth(), getHeight());
+            UGraphics.drawButtonOnWidget(this, false, isHovered());
+            UGraphics.drawTexture(TYPE.getShadowIdentifier(isOn()), getX() + 1, getY() + 1, getWidth(), getHeight());
         }
-        UContext.drawTexture(type.getIdentifier(isOn(), isHovered()), getX(), getY(), getWidth(), getHeight());
-        UContext.resetTextureAlpha();
+        UGraphics.drawTexture(TYPE.getIdentifier(isOn(), isHovered()), getX(), getY(), getWidth(), getHeight());
+        UGraphics.resetTextureAlpha();
     }
 
     private boolean isOn() {
-        if (type == Type.CLAIM_RENDERING) return OmmMap.renderClaimsToggle;
-        if (type == Type.TOGGLE_HUDMAP) return HudMap.hudEnabled;
+        if (TYPE == Type.CLAIM_RENDERING) return OmmMap.renderClaimsToggle;
+        if (TYPE == Type.TOGGLE_HUDMAP) return HudMap.hudEnabled;
         return false;
     }
 
@@ -55,11 +54,11 @@ public class ToggleButtonLayer extends AbstractWidget {
 
     private void setOwnTooltip() {
         this.setTooltip(Tooltip.create(Component.nullToEmpty(
-                Component.translatable(type.topTooltipKey).getString() +
+                Component.translatable(TYPE.topTooltipKey).getString() +
                         "\n" +
-                        Component.translatable(type.bottomTooltipKey).getString() +
+                        Component.translatable(TYPE.bottomTooltipKey).getString() +
                         "\n" +
-                        (type.isEnabled() ? Component.translatable("omm.fullscreen.hud-toggle.enabled").getString() : Component.translatable("omm.fullscreen.hud-toggle.disabled").getString())
+                        (TYPE.isEnabled() ? Component.translatable("omm.fullscreen.hud-toggle.enabled").getString() : Component.translatable("omm.fullscreen.hud-toggle.disabled").getString())
         )));
     }
 
@@ -70,19 +69,19 @@ public class ToggleButtonLayer extends AbstractWidget {
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        if (type == Type.CLAIM_RENDERING) {
-            if (click.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
+        if (TYPE == Type.CLAIM_RENDERING) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
                 OmmMap.renderClaimsToggle = !OmmMap.renderClaimsToggle;
                 setOwnTooltip();
-                ConfigFile.writeParameter(ConfigOptions._CLAIMS_TOGGLE, Boolean.toString(OmmMap.renderClaimsToggle));
+                ConfigFile.writeParameter(ConfigOption._CLAIMS_TOGGLE, Boolean.toString(OmmMap.renderClaimsToggle));
             }
-            if (click.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
+            if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
                 DrawableClaim.reloadClaimData(true, false, true);
             }
         }
 
-        if (type == Type.TOGGLE_HUDMAP) {
+        if (TYPE == Type.TOGGLE_HUDMAP) {
             HudMap.toggleEnabled();
             setOwnTooltip();
         }
@@ -90,8 +89,7 @@ public class ToggleButtonLayer extends AbstractWidget {
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
-
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
     }
 
     public enum Type {
@@ -99,21 +97,18 @@ public class ToggleButtonLayer extends AbstractWidget {
                 "omm.claims.toggle",
                 "omm.claims.reload",
                 () -> OmmMap.renderClaimsToggle,
-                true,
                 "claims"
         ),
         TOGGLE_HUDMAP(
                 "omm.fullscreen.hud-toggle.name",
                 "omm.fullscreen.hud-toggle.description",
                 () -> HudMap.hudEnabled,
-                false,
                 "map"
         );
 
         public final String topTooltipKey;
         public final String bottomTooltipKey;
         private final BooleanSupplier stateDeterminer;
-        public final boolean rightClickAllowed;
         private final String fileName;
 
         private final Identifier onGeneratedIdentifier;
@@ -121,17 +116,16 @@ public class ToggleButtonLayer extends AbstractWidget {
         private final Identifier onGeneratedShadowIdentifier;
         private final Identifier offGeneratedShadowIdentifier;
 
-        Type(String topTooltipKey, String bottomTooltipKey, BooleanSupplier stateDeterminer, boolean rightClickAllowed, String fileName) {
+        Type(String topTooltipKey, String bottomTooltipKey, BooleanSupplier stateDeterminer, String fileName) {
             this.topTooltipKey = topTooltipKey;
             this.bottomTooltipKey = bottomTooltipKey;
             this.stateDeterminer = stateDeterminer;
-            this.rightClickAllowed = rightClickAllowed;
             this.fileName = fileName;
 
             onGeneratedIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/" + fileName + "on.png");
             offGeneratedIdentifier = Identifier.fromNamespaceAndPath("openminemap", "buttons/vanilla/generated/" + fileName + "off.png");
-            onGeneratedShadowIdentifier = ColorUtil.getColoredIdentifier(onGeneratedIdentifier,0x00003e);
-            offGeneratedShadowIdentifier = ColorUtil.getColoredIdentifier(offGeneratedIdentifier,0x00003e);
+            onGeneratedShadowIdentifier = ColorUtil.getColoredIdentifier(onGeneratedIdentifier, 0x00003e);
+            offGeneratedShadowIdentifier = ColorUtil.getColoredIdentifier(offGeneratedIdentifier, 0x00003e);
 
         }
 

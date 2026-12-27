@@ -1,7 +1,7 @@
 package net.mmly.openminemap.util;
 
 import net.mmly.openminemap.OpenMineMap;
-import net.mmly.openminemap.enums.ConfigOptions;
+import net.mmly.openminemap.enums.ConfigOption;
 import net.mmly.openminemap.map.TileManager;
 import net.mmly.openminemap.raster.LayerType;
 
@@ -60,7 +60,7 @@ public class RasterProvider {
     public static void readConfiguration() {
         determineBaseRaster();
 
-        String[] configValue = ConfigOptions.RASTER_OVERLAYS.getAsString().split(",");
+        String[] configValue = ConfigOption.RASTER_OVERLAYS.getAsString().split(",");
         for (String overlayName : configValue) {
             if (overlayName.equals(TileUrl.generatedLayerUrl.name)) {
                 currentOverlays.add(TileUrl.generatedLayerUrl);
@@ -82,7 +82,7 @@ public class RasterProvider {
 
         TileManager.refreshRasterTileMap();
 
-        configValue = ConfigOptions.RASTER_VISIBILITIES.getAsString().split(",");
+        configValue = ConfigOption.RASTER_VISIBILITIES.getAsString().split(",");
         ArrayList<String> values = new ArrayList<>(List.of(configValue));
         values.remove("");
         if (values.size() < currentOverlays.size()) {
@@ -90,8 +90,7 @@ public class RasterProvider {
             while (values.size() != currentOverlays.size()) {
                 values.addLast("true");
             }
-        }
-        else if (values.size() > currentOverlays.size()) {
+        } else if (values.size() > currentOverlays.size()) {
             OpenMineMap.LOGGER.warn("Mismatched number of raster visibility settings (too much), extra values will be ignored");
         }
         int i = 0;
@@ -101,7 +100,7 @@ public class RasterProvider {
             i++;
         }
 
-        configValue = ConfigOptions.RASTER_OPACITIES.getAsString().split(",");
+        configValue = ConfigOption.RASTER_OPACITIES.getAsString().split(",");
         values = new ArrayList<>(List.of(configValue));
         values.remove("");
         if (values.size() < currentOverlays.size()) {
@@ -109,8 +108,7 @@ public class RasterProvider {
             while (values.size() != currentOverlays.size()) {
                 values.addLast("1.0");
             }
-        }
-        else if (values.size() > currentOverlays.size()) {
+        } else if (values.size() > currentOverlays.size()) {
             OpenMineMap.LOGGER.warn("Mismatched number of raster opacity settings (too much), extra values will be ignored");
         }
         i = 0;
@@ -119,32 +117,31 @@ public class RasterProvider {
             try {
                 overlayOpacities.put(url, Float.parseFloat(values.get(i)));
             } catch (NumberFormatException e) {
-                OpenMineMap.LOGGER.warn("Opacity setting for raster \"" + url.name + "\" was unparseable, defaulting to 1");
+                OpenMineMap.LOGGER.warn("Opacity setting for raster \"{}\" was unparseable, defaulting to 1", url.name);
             }
             i++;
         }
-
 
     }
 
     public static void writeOverlayInfo() {
         if (TileUrlFile.loadFailed) return;
-        String overlays = "";
-        String visibilities = "";
-        String opacities = "";
+        StringBuilder overlays = new StringBuilder();
+        StringBuilder visibilities = new StringBuilder();
+        StringBuilder opacities = new StringBuilder();
         for (TileUrl overlay : currentOverlays) {
-            overlays += overlay.name + ",";
-            visibilities += getVisibilityOf(overlay) + ",";
-            opacities += getOpacityOf(overlay) + ",";
+            overlays.append(overlay.name).append(",");
+            visibilities.append(getVisibilityOf(overlay)).append(",");
+            opacities.append(getOpacityOf(overlay)).append(",");
         }
-        ConfigFile.writeParameter(ConfigOptions.RASTER_OVERLAYS, overlays);
-        ConfigFile.writeParameter(ConfigOptions.RASTER_VISIBILITIES, visibilities);
-        ConfigFile.writeParameter(ConfigOptions.RASTER_OPACITIES, opacities);
+        ConfigFile.writeParameter(ConfigOption.RASTER_OVERLAYS, overlays.toString());
+        ConfigFile.writeParameter(ConfigOption.RASTER_VISIBILITIES, visibilities.toString());
+        ConfigFile.writeParameter(ConfigOption.RASTER_OPACITIES, opacities.toString());
     }
 
     public static void replaceCustomRaster(TileUrl original, TileUrl replacement) {
         if (!customRasters.contains(original)) {
-            OpenMineMap.LOGGER.error("Could not find custom raster \"" + original.name  + "\" for renaming.");
+            OpenMineMap.LOGGER.error("Could not find custom raster \"{}\" for renaming.", original.name);
             return;
         }
 
@@ -166,7 +163,7 @@ public class RasterProvider {
     }
 
     private static void determineBaseRaster() {
-        String configRaster = ConfigOptions.TILE_MAP_URL.getAsString();
+        String configRaster = ConfigOption.TILE_MAP_URL.getAsString();
 
         for (TileUrl url : presetRasters) {
             if (url.name.equals(configRaster)) {
@@ -182,7 +179,7 @@ public class RasterProvider {
         }
 
         currentBaseRaster = TileUrlFile.defaultUrl;
-        OpenMineMap.LOGGER.warn("Could not find base raster provider \"" + configRaster + "\", reverting to default.");
+        OpenMineMap.LOGGER.warn("Could not find base raster provider \"{}\", reverting to default.", configRaster);
     }
 
     public static ArrayList<TileUrl> getPresetRasters() {
@@ -201,7 +198,7 @@ public class RasterProvider {
         currentBaseRaster = raster;
         TileManager.establishRasterDirectory(currentBaseRaster);
         doMapboxAttribution = raster.source_url.contains("mapbox.com");
-        ConfigFile.writeParameter(ConfigOptions.TILE_MAP_URL, raster.name);
+        ConfigFile.writeParameter(ConfigOption.TILE_MAP_URL, raster.name);
         TileManager.setThemeColor(0xFF808080);
         TileManager.refreshRasterTileMap();
     }
@@ -238,24 +235,24 @@ public class RasterProvider {
     }
 
     public static void setOpacityOf(TileUrl raster, float opacity) {
-        if (!raster.isOverlay()) return;
+        if (raster.isNotOverlay()) return;
         overlayOpacities.put(raster, opacity);
     }
 
     public static float getOpacityOf(TileUrl raster) {
-        if (!raster.isOverlay()) return 1f;
+        if (raster.isNotOverlay()) return 1f;
         if (!overlayOpacities.containsKey(raster)) return 1f;
         return overlayOpacities.get(raster);
     }
 
     public static boolean getVisibilityOf(TileUrl raster) {
-        if (!raster.isOverlay()) return true;
+        if (raster.isNotOverlay()) return true;
         if (!overlayVisibilities.containsKey(raster)) return true;
         return overlayVisibilities.get(raster);
     }
 
     public static void setVisibilityOf(TileUrl raster, boolean visibility) {
-        if (!raster.isOverlay()) return;
+        if (raster.isNotOverlay()) return;
         overlayVisibilities.put(raster, visibility);
     }
 
@@ -264,7 +261,7 @@ public class RasterProvider {
     }
 
     public static void pushOverlayOnTop(TileUrl raster) {
-        if (!raster.isOverlay()) return;
+        if (raster.isNotOverlay()) return;
         if (currentOverlays.contains(raster)) return;
         currentOverlays.addLast(raster);
         overlayVisibilities.put(raster, true);
@@ -282,26 +279,12 @@ public class RasterProvider {
 
     public static void deleteCustomRaster(TileUrl raster) {
         boolean b = customRasters.remove(raster);
-        if (b) OpenMineMap.LOGGER.info("Deleted raster \"" + raster.name + "\"");
-        else OpenMineMap.LOGGER.warn("Unable to delete raster \"" + raster.name + "\": Not found in customRasters array");
+        if (b) OpenMineMap.LOGGER.info("Deleted raster \"{}\"", raster.name);
+        else OpenMineMap.LOGGER.warn("Unable to delete raster \"{}\": Not found in customRasters array", raster.name);
     }
 
     public static void addCustomRaster(TileUrl raster) {
         customRasters.add(raster);
-    }
-
-    public void saveSettings(boolean writeToFile) {
-        StringBuilder visibilities = new StringBuilder();
-        StringBuilder opacities = new StringBuilder();
-        for (TileUrl overlay : currentOverlays) {
-            visibilities.append(getVisibilityOf(overlay)).append(",");
-            opacities.append(getOpacityOf(overlay)).append(",");
-        }
-        if (!visibilities.isEmpty()) visibilities.deleteCharAt(visibilities.length() - 1);
-        if (!opacities.isEmpty()) opacities.deleteCharAt(visibilities.length() - 1);
-        ConfigOptions.RASTER_OPACITIES.write(opacities.toString());
-        ConfigOptions.RASTER_VISIBILITIES.write(visibilities.toString());
-        if (writeToFile) ConfigFile.writeToFile();
     }
 
     public static boolean rasterInUse(TileUrl raster) {

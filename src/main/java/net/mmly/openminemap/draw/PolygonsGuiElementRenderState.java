@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 
-import static net.mmly.openminemap.draw.UContext.sortTriangleToDrawOrder;
+import static net.mmly.openminemap.draw.UGraphics.sortTriangleToDrawOrder;
 
 public class PolygonsGuiElementRenderState implements GuiElementRenderState {
 

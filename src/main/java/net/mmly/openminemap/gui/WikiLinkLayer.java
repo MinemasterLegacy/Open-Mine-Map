@@ -10,7 +10,8 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.mmly.openminemap.draw.UContext;
+import net.mmly.openminemap.draw.UGraphics;
+import org.jspecify.annotations.NonNull;
 
 public class WikiLinkLayer extends AbstractWidget {
 
@@ -24,15 +25,15 @@ public class WikiLinkLayer extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
-
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {}
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
+    }
 
     public void drawWidget(GuiGraphicsExtractor context, Font textRenderer) {
-        UContext.fillWidget(this, MapScreen.backingColor);
+        UGraphics.fillWidget(this, MapScreen.backingColor);
         context.text(textRenderer,
                 isHovered() ? UNDERLINED_TEXT : TEXT,
                 getX() + 4,
@@ -43,10 +44,8 @@ public class WikiLinkLayer extends AbstractWidget {
     }
 
 
-
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        //FullscreenMapScreen.openBugReportScreen();
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
         MapScreen.openLinkScreen("https://github.com/MinemasterLegacy/Open-Mine-Map/wiki", new MapScreen(), true);
     }
 }

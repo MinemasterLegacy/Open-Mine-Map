@@ -16,9 +16,9 @@ public enum TileUrlErrorType {
     MISSING_Y_POSITION_FIELD("omm.error.field-missing-y"),
     MISSING_ZOOM_FIELD("omm.error.field-missing-zoom");
 
-    public final String translationKey;
+    public final String TRANSLATION_KEY;
 
     TileUrlErrorType(String translationKey) {
-        this.translationKey = translationKey;
+        this.TRANSLATION_KEY = translationKey;
     }
 }

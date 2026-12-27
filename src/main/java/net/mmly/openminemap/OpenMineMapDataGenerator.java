@@ -5,11 +5,13 @@ import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.minecraft.core.HolderLookup;
+import org.jspecify.annotations.NonNull;
+
 import java.util.concurrent.CompletableFuture;
 
 public class OpenMineMapDataGenerator implements DataGeneratorEntrypoint {
-	@Override
-	public void onInitializeDataGenerator(FabricDataGenerator fabricDataGenerator) {
+    @Override
+    public void onInitializeDataGenerator(FabricDataGenerator fabricDataGenerator) {
         FabricDataGenerator.Pack pack = fabricDataGenerator.createPack();
         pack.addProvider(OmmEnglishLanguageProvider::new);
         pack.addProvider(OmmTraditionalTaiwaneseChineseLanguageProvider::new);
@@ -46,7 +48,7 @@ class OmmEnglishLanguageProvider extends FabricLanguageProvider {
 
     // ----- ENGLISH -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         //language-wide translations
         translationBuilder.add("omm.config.state.tpll", "/tpll");
         translationBuilder.add("omm.config.state.tp", "/tp");
@@ -255,7 +257,7 @@ abstract class OmmSpanishLanguageProvider extends FabricLanguageProvider {
 
     // ----- SPANISH -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Zoom artificial");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "El zoom artificial permite niveles de zoom más altos de lo normal (+6 niveles) aumentando el tamaño del tile más pequeño.");
         translationBuilder.add("omm.osm-attribution", "© {Colaboradores de OpenStreetMap}");
@@ -407,36 +409,43 @@ abstract class OmmSpanishLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.config.state.rainbow", "Arcoíris");
     }
 }
+
 class OmmArgentinianSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmArgentinianSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_ar", registryLookup);
     }
 }
+
 class OmmChileanSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmChileanSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_cl", registryLookup);
     }
 }
+
 class OmmEcuadorianSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmEcuadorianSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_ec", registryLookup);
     }
 }
+
 class OmmEuropeanSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmEuropeanSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_es", registryLookup);
     }
 }
+
 class OmmMexicanSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmMexicanSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_mx", registryLookup);
     }
 }
+
 class OmmUruguayanSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmUruguayanSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_uy", registryLookup);
     }
 }
+
 class OmmVenezuelanSpanishLanguageProvider extends OmmSpanishLanguageProvider {
     protected OmmVenezuelanSpanishLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "es_ve", registryLookup);
@@ -450,7 +459,7 @@ class OmmSimplifiedChineseLanguageProvider extends FabricLanguageProvider {
 
     // ----- SIMPLIFIED CHINESE -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "人工缩放");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "通过人为手段放大图块，使可用的缩放等级突破正常范围（可再多 6 级）。");
         translationBuilder.add("omm.osm-attribution", "© {OpenStreetMap 贡献者}");
@@ -568,7 +577,7 @@ abstract class OmmTraditionalChineseLanguageProvider extends FabricLanguageProvi
 
     // ----- TRADITIONAL CHINESE -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "人工縮放");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "透過人為手段放大圖磚，使可用的縮放等級突破正常範圍（可再多 6 級）。");
         translationBuilder.add("omm.osm-attribution", "© {開放街圖貢獻者}");
@@ -678,11 +687,13 @@ abstract class OmmTraditionalChineseLanguageProvider extends FabricLanguageProvi
         translationBuilder.add("omm.text.distortion", "變形量：");
     }
 }
+
 class OmmTraditionalHongKongChineseLanguageProvider extends OmmTraditionalChineseLanguageProvider {
     protected OmmTraditionalHongKongChineseLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "zh_hk", registryLookup);
     }
 }
+
 class OmmTraditionalTaiwaneseChineseLanguageProvider extends OmmTraditionalChineseLanguageProvider {
     protected OmmTraditionalTaiwaneseChineseLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "zh_tw", registryLookup);
@@ -696,7 +707,7 @@ abstract class OmmFrenchLanguageProvider extends FabricLanguageProvider {
 
     // ----- FRENCH -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Zoom artificiel");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "Le zoom artificiel permet des niveaux de zoom plus élevés que la normale (+6 niveaux) en agrandissant la taille minimale des tuiles.");
         translationBuilder.add("omm.osm-attribution", "© {Contributeurs OpenStreetMap}");
@@ -795,11 +806,13 @@ abstract class OmmFrenchLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.error.tile-url.parse", "Erreur lors de l'analyse de la source de tuiles");
     }
 }
+
 class OmmEuropeanFrenchLanguageProvider extends OmmFrenchLanguageProvider {
     protected OmmEuropeanFrenchLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "fr_fr", registryLookup);
     }
 }
+
 class OmmCanadianFrenchLanguageProvider extends OmmFrenchLanguageProvider {
     protected OmmCanadianFrenchLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "fr_ca", registryLookup);
@@ -813,7 +826,7 @@ abstract class OmmRussianLanguageProvider extends FabricLanguageProvider {
 
     // ----- RUSSIAN -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Искусственный зум");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "Искусственный зум позволяет увеличивать масштаб выше обычного (+6 уровней) за счёт увеличения минимального размера тайлов.");
         translationBuilder.add("omm.osm-attribution", "© {Участники OpenStreetMap}");
@@ -912,11 +925,13 @@ abstract class OmmRussianLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.error.tile-url.parse", "Ошибка разбора источника плиток");
     }
 }
+
 class OmmModernRussianLanguageProvider extends OmmRussianLanguageProvider {
     protected OmmModernRussianLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "ru_ru", registryLookup);
     }
 }
+
 class OmmPreRevolutionaryRussianLanguageProvider extends OmmRussianLanguageProvider {
     protected OmmPreRevolutionaryRussianLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "rpr", registryLookup);
@@ -930,7 +945,7 @@ abstract class OmmGermanLanguageProvider extends FabricLanguageProvider {
 
     // ----- GERMAN -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Künstlicher Zoom");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "Künstlicher Zoom ermöglicht höhere Zoomstufen als normal (+6 Stufen) durch Vergrößerung der kleinsten Kachelgröße.");
         translationBuilder.add("omm.osm-attribution", "© {OpenStreetMap Mitwirkende}");
@@ -1029,16 +1044,19 @@ abstract class OmmGermanLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.error.tile-url.parse", "Fehler beim Parsen der Kachelquelle");
     }
 }
+
 class OmmEuropeanGermanLanguageProvider extends OmmGermanLanguageProvider {
     protected OmmEuropeanGermanLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "de_de", registryLookup);
     }
 }
+
 class OmmSwissGermanLanguageProvider extends OmmGermanLanguageProvider {
     protected OmmSwissGermanLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "de_ch", registryLookup);
     }
 }
+
 class OmmAustrianGermanLanguageProvider extends OmmGermanLanguageProvider {
     protected OmmAustrianGermanLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "de_at", registryLookup);
@@ -1052,7 +1070,7 @@ abstract class OmmPortugueseLanguageProvider extends FabricLanguageProvider {
 
     // ----- PORTUGUESE -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Zoom Artificial");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "O Zoom Artificial permite níveis de zoom mais altos que o normal (+6 níveis) aumentando o tamanho da menor telha.");
         translationBuilder.add("omm.osm-attribution", "© {Contribuidores do OpenStreetMap}");
@@ -1151,11 +1169,13 @@ abstract class OmmPortugueseLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.error.tile-url.parse", "Erro ao Analisar Fonte de Telhas");
     }
 }
+
 class OmmBrazilianPortugueseLanguageProvider extends OmmPortugueseLanguageProvider {
     protected OmmBrazilianPortugueseLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "pt_br", registryLookup);
     }
 }
+
 class OmmEuropeanPortugueseLanguageProvider extends OmmPortugueseLanguageProvider {
     protected OmmEuropeanPortugueseLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "pt_pt", registryLookup);
@@ -1169,7 +1189,7 @@ abstract class OmmIndonesianLanguageProvider extends FabricLanguageProvider {
 
     // ----- INDONESIAN -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Zoom Buatan");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "Zoom Buatan memungkinkan level zoom lebih tinggi dari normal (+6 level) dengan memperbesar ukuran tile terkecil.");
         translationBuilder.add("omm.osm-attribution", "© {Kontributor OpenStreetMap}");
@@ -1268,11 +1288,13 @@ abstract class OmmIndonesianLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.error.tile-url.parse", "Error Parsing Sumber Tile");
     }
 }
+
 class OmmModernIndonesianLanguageProvider extends OmmIndonesianLanguageProvider {
     protected OmmModernIndonesianLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "id_id", registryLookup);
     }
 }
+
 class OmmPreReformIndonesianLanguageProvider extends OmmIndonesianLanguageProvider {
     protected OmmPreReformIndonesianLanguageProvider(FabricPackOutput dataOutput, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, "qid", registryLookup);
@@ -1286,7 +1308,7 @@ class OmmJapaneseLanguageProvider extends FabricLanguageProvider {
 
     // ----- JAPANESE -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "人工ズーム");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "人工ズームは通常より高いズームレベル(+6レベル)を、最小タイルサイズを拡大することで可能にします。");
         translationBuilder.add("omm.osm-attribution", "© {OpenStreetMapの貢献者}");
@@ -1393,7 +1415,7 @@ class OmmItalianLanguageProvider extends FabricLanguageProvider {
 
     // ----- ITALIAN -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.option.artificial-zoom", "Zoom Artificiale");
         translationBuilder.add("omm.config.tooltip.artificial-zoom", "Lo Zoom Artificiale permette livelli di zoom superiori al normale (+6 livelli) ingrandendo la dimensione del tile più piccolo.");
         translationBuilder.add("omm.osm-attribution", "© {Contributori di OpenStreetMap}");
@@ -1500,7 +1522,7 @@ class OmmPolishLanguageProvider extends FabricLanguageProvider {
 
     // ----- POLISH -----
     @Override
-    public void generateTranslations(HolderLookup.Provider wrapperLookup, TranslationBuilder translationBuilder) {
+    public void generateTranslations(HolderLookup.@NonNull Provider wrapperLookup, TranslationBuilder translationBuilder) {
         translationBuilder.add("omm.config.state.on", "Włącz");
         translationBuilder.add("omm.config.state.off", "Wyłącz");
         translationBuilder.add("omm.config.option.artificial-zoom", "Sztuczny zoom");
@@ -1515,8 +1537,6 @@ class OmmPolishLanguageProvider extends FabricLanguageProvider {
         translationBuilder.add("omm.config.option.rcm-uses", "Użycie RCM");
         translationBuilder.add("oom.config.tooltip.rcm-uses", "Komenda używana do teleportu z menu prawego przycisku (pełny ekran)");
         translationBuilder.add("omm.config.option.reverse-scroll", "Odwróć scroll");
-        //translationBuilder.add("omm.config.tooltip.reverse-scroll", "");
-        //translationBuilder.add("omm.config.category.overlays", "");
         translationBuilder.add("omm.config.option.players", "Gracze");
     }
 }

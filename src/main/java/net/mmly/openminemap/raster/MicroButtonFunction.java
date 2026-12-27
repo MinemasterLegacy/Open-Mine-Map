@@ -17,8 +17,10 @@ public enum MicroButtonFunction {
 
     public Identifier getTexture(ButtonState state) {
         if (!ButtonLayer.texturedButtons) {
-            if (state == ButtonState.LOCKED) return Identifier.fromNamespaceAndPath("openminemap", "buttons/micro/generated/" + this.toString().toLowerCase(Locale.US) + "-dark.png");
-            else return Identifier.fromNamespaceAndPath("openminemap", "buttons/micro/generated/" + this.toString().toLowerCase(Locale.US) + ".png");
+            if (state == ButtonState.LOCKED)
+                return Identifier.fromNamespaceAndPath("openminemap", "buttons/micro/generated/" + this.toString().toLowerCase(Locale.US) + "-dark.png");
+            else
+                return Identifier.fromNamespaceAndPath("openminemap", "buttons/micro/generated/" + this.toString().toLowerCase(Locale.US) + ".png");
         }
         return Identifier.fromNamespaceAndPath("openminemap", "buttons/micro/" + state.toString().toLowerCase(Locale.US) + "/" + this.toString().toLowerCase(Locale.US) + ".png");
     }

@@ -7,31 +7,31 @@ public enum LayerType {
     OVERLAY,
     LOCAL_GEN;
 
-    private static final MicroButtonFunction[] baseFunctions = new MicroButtonFunction[] {
-        MicroButtonFunction.EDIT,
+    private static final MicroButtonFunction[] baseFunctions = new MicroButtonFunction[]{
+            MicroButtonFunction.EDIT,
     };
 
-    private static final MicroButtonFunction[] customFunctions = new MicroButtonFunction[] {
-        MicroButtonFunction.EDIT,
-        MicroButtonFunction.DELETE
+    private static final MicroButtonFunction[] customFunctions = new MicroButtonFunction[]{
+            MicroButtonFunction.EDIT,
+            MicroButtonFunction.DELETE
     };
 
-    private static final MicroButtonFunction[] overlayFunctions = new MicroButtonFunction[] {
-        MicroButtonFunction.EDIT,
-        MicroButtonFunction.UP,
-        MicroButtonFunction.DOWN,
-        MicroButtonFunction.REMOVE,
-        MicroButtonFunction.VISIBILITY
+    private static final MicroButtonFunction[] overlayFunctions = new MicroButtonFunction[]{
+            MicroButtonFunction.EDIT,
+            MicroButtonFunction.UP,
+            MicroButtonFunction.DOWN,
+            MicroButtonFunction.REMOVE,
+            MicroButtonFunction.VISIBILITY
     };
 
-    private static final MicroButtonFunction[] localFunctions = new MicroButtonFunction[] {
-        MicroButtonFunction.EDIT,
-        MicroButtonFunction.UP,
-        MicroButtonFunction.DOWN
+    private static final MicroButtonFunction[] localFunctions = new MicroButtonFunction[]{
+            MicroButtonFunction.EDIT,
+            MicroButtonFunction.UP,
+            MicroButtonFunction.DOWN
     };
 
-    private static final MicroButtonFunction[] nullFunctions = new MicroButtonFunction[] {
-        MicroButtonFunction.INFO
+    private static final MicroButtonFunction[] nullFunctions = new MicroButtonFunction[]{
+            MicroButtonFunction.INFO
     };
 
     public static MicroButtonFunction[] getMicroButtons(LayerType layerType, boolean custom) {

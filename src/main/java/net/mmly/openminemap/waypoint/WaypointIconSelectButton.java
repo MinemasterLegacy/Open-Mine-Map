@@ -2,17 +2,18 @@ package net.mmly.openminemap.waypoint;
 
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.NonNull;
 
 public class WaypointIconSelectButton extends AbstractWidget {
 
     String type;
-    int typeId;
+    final int typeId;
 
     public WaypointIconSelectButton(int type) {
         super(0, 0, 7, 11, Component.nullToEmpty(""));
@@ -22,26 +23,26 @@ public class WaypointIconSelectButton extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor context) {
+    protected void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         if (isHovered()) {
-            context.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+"selected.png"), getX(), getY(), 0, 0, width, height, 7, 11);
+            graphics.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/" + type + "selected.png"), getX(), getY(), 0, 0, width, height, 7, 11);
         } else {
-            context.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/"+type+".png"), getX(), getY(), 0, 0, width, height, 7, 11);
+            graphics.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath("openminemap", "arrowselect/" + type + ".png"), getX(), getY(), 0, 0, width, height, 7, 11);
         }
-        if (this.isHovered()) context.requestCursor(CursorTypes.POINTING_HAND);
+        if (this.isHovered()) graphics.requestCursor(CursorTypes.POINTING_HAND);
     }
 
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick() {
         WaypointScreen.instance.styleSelection = WaypointStyle.getByOrdinal(WaypointScreen.instance.styleSelection.ordinal() + typeId);
     }
 
     @Override
-    public void onClick(MouseButtonEvent click, boolean doubled) {
-        onClick(click.x(), click.y());
+    public void onClick(@NonNull MouseButtonEvent event, boolean doubled) {
+        onClick();
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
 
     }
 }

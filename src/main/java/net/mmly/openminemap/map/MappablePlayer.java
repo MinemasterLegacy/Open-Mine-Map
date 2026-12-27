@@ -27,22 +27,6 @@ public class MappablePlayer {
 
     private static final Component fallbackText = Component.nullToEmpty("(unknown)");
 
-    @Deprecated
-    public MappablePlayer(OverlayVisibility visibility) {
-        //Purely for visibilty comparisons
-        outOfBounds = false;
-        latitude = Double.NaN;
-        longitude = Double.NaN;
-        altitude = Double.NaN;
-        geoYaw = Double.NaN;
-        stylizedName = fallbackText;
-        name = fallbackText;
-        uuid = null;
-        x = Double.NaN;
-        z = Double.NaN;
-        this.visibility = visibility;
-    }
-
     public MappablePlayer(Player player, OverlayVisibility visibility) {
         this(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getName(), player.getFeedbackDisplayName(), player.getUUID(), visibility);
     }
@@ -65,9 +49,9 @@ public class MappablePlayer {
             this.name = Component.translationArg(stylizedName);
         }
 
-        double[] mcxz;
+        double[] minecraftCoordinates;
         try {
-            mcxz = Projection.from_geo(lat, lon);
+            minecraftCoordinates = Projection.from_geo(lat, lon);
         } catch (CoordinateValueError e) {
             this.x = Double.NaN;
             this.z = Double.NaN;
@@ -75,8 +59,8 @@ public class MappablePlayer {
             return;
         }
 
-        this.x = mcxz[0];
-        this.z = mcxz[1];
+        this.x = minecraftCoordinates[0];
+        this.z = minecraftCoordinates[1];
         this.geoYaw = Direction.getGeoAzimuth(x, z, yaw);
     }
 
@@ -94,7 +78,8 @@ public class MappablePlayer {
         try {
             latLon = Projection.to_geo(x, z);
             if (Double.isNaN(latLon[0])) latLon = null;
-        } catch (CoordinateValueError ignored) {}
+        } catch (CoordinateValueError ignored) {
+        }
 
         if (latLon == null) {
             latitude = Double.NaN;
@@ -112,18 +97,18 @@ public class MappablePlayer {
 
     public double distanceTo(Entity entity) {
         //copied from entity class
-        float f = (float)(x - entity.getX());
-        float g = (float)(altitude - entity.getY());
-        float h = (float)(z - entity.getZ());
+        float f = (float) (x - entity.getX());
+        float g = (float) (altitude - entity.getY());
+        float h = (float) (z - entity.getZ());
         return Mth.sqrt(f * f + g * g + h * h);
     }
 
     public boolean isPlayerDrawable() {
-        return TileManager.showPlayers.id >= visibility.id;
+        return TileManager.showPlayers.ID >= visibility.ID;
     }
 
     public boolean isIndicatorDrawable() {
-        return TileManager.showDirectionIndicators.id >= visibility.id;
+        return TileManager.showDirectionIndicators.ID >= visibility.ID;
     }
 
 }

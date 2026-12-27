@@ -5,6 +5,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.mmly.openminemap.gui.AnchorWidget;
+import org.jspecify.annotations.NonNull;
 
 public class ConfigList extends AbstractSelectionList<AnchorWidget> {
 
@@ -19,37 +20,32 @@ public class ConfigList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    public int addEntry(AnchorWidget entry) {
+    public int addEntry(@NonNull AnchorWidget entry) {
         return super.addEntry(entry);
     }
-
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput builder) {
-
-    }
-
-    @Override
-    protected void extractSelection(GuiGraphicsExtractor guiGraphics, AnchorWidget entry, int i) {
-        //do nothing
-    }
-    /*
-    @Override
-    protected void drawSelectionHighlight(GuiGraphics context, AnchorWidget entry, int color) {
-        //do nothing
-    }*/
 
     public int getItemCount() {
         return super.getItemCount();
     }
 
     @Override
-    public void extractWidgetRenderState(GuiGraphicsExtractor context) {
-        super.extractWidgetRenderState(context);
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        super.extractWidgetRenderState(graphics);
         savedScrollAmount = scrollAmount();
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    protected void updateWidgetNarration(@NonNull NarrationElementOutput builder) {
+
+    }
+
+    @Override
+    protected void extractSelection(@NonNull GuiGraphicsExtractor graphics, @NonNull AnchorWidget entry, int i) {
+        /*do nothing*/
     }
 }

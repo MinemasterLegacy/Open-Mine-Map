@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Util;
+import net.mmly.openminemap.OpenMineMap;
 import net.mmly.openminemap.event.CommandHandler;
 import net.mmly.openminemap.gui.MapScreen;
 import net.mmly.openminemap.http.RequestManager;
@@ -42,9 +43,10 @@ public class DrawableClaim {
         this.topmost = (float) topmost;
         this.bottommost = (float) bottommost;
         this.triangles = PolygonTriangulator.triangulate(vertices);
-        if (this.triangles != null) succeededTriangulations++;
+        if (triangulationSucceeded()) succeededTriangulations++;
     }
 
+    @SuppressWarnings("rawtypes")
     public static DrawableClaim[] of(InputStream stream) {
         Gson gson = new Gson();
         Map returnedResult;
@@ -96,10 +98,10 @@ public class DrawableClaim {
     }
 
     public boolean inBoundsOf(double mapPosX, double mapPosY, int mapRenderWidth, int mapRenderHeight, double zoom, int scaledSize) {
-        double mapLeftBorder = (-mapRenderWidth / 2) + mapPosX;
-        double mapRightBorder = (mapRenderWidth / 2) + mapPosX;
-        double mapTopBorder = (-mapRenderHeight / 2) + mapPosY;
-        double mapBottomBorder = (mapRenderHeight / 2) + mapPosY;
+        double mapLeftBorder = ((double) -mapRenderWidth / 2) + mapPosX;
+        double mapRightBorder = ((double) mapRenderWidth / 2) + mapPosX;
+        double mapTopBorder = ((double) -mapRenderHeight / 2) + mapPosY;
+        double mapBottomBorder = ((double) mapRenderHeight / 2) + mapPosY;
         return
                 UnitConvert.longToMapX(leftmost, zoom, scaledSize) < mapRightBorder &&
                         UnitConvert.longToMapX(rightmost, zoom, scaledSize) > mapLeftBorder &&
@@ -118,24 +120,39 @@ public class DrawableClaim {
                                 Component.translatable("omm.claims.wait-end").getString()
                 );
                 if (notifyMapScreen) MapScreen.addNotification(new Notification(waitNotifyText));
-                if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(waitNotifyText.withStyle(CommandHandler.ERROR_COLOR));
+                if (notifyChat) {
+                    if (Minecraft.getInstance().player == null)
+                        OpenMineMap.LOGGER.error("Failed to notify player of claim reload wait: Client player is null!");
+                    else
+                        Minecraft.getInstance().player.sendSystemMessage(waitNotifyText.withStyle(CommandHandler.ERROR_COLOR));
+                }
                 return;
             }
         }
-        if (notifyMapScreen) MapScreen.addNotification(new Notification(Component.translatable("omm.claims.reloading")));
-        if (notifyChat) Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.claims.reloading").withStyle(CommandHandler.FEEDBACK_COLOR));
+        if (notifyMapScreen)
+            MapScreen.addNotification(new Notification(Component.translatable("omm.claims.reloading")));
+        if (notifyChat) {
+            if (Minecraft.getInstance().player == null)
+                OpenMineMap.LOGGER.error("Failed to notify player of reloading claims: Client player is null!");
+            else
+                Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.claims.reloading").withStyle(CommandHandler.FEEDBACK_COLOR));
+        }
         new Loader().start();
         if (considerTimeLimit) lastReloaded = Util.getMillis();
     }
 
     public static void stopLoader() {
+        if (Loader.instance == null) return;
         Loader.instance.interrupt();
     }
 
     public static class Loader extends Thread {
 
         public static Loader instance;
-        Loader() {instance = this;}
+
+        Loader() {
+            instance = this;
+        }
 
         @Override
         public void run() {
@@ -148,8 +165,8 @@ public class DrawableClaim {
                 OmmMap.claims = null;
                 RequestManager.loadClaims();
                 do {
-                    Thread.sleep(100);
-                } while (!RequestManager.claimsLoaded());
+                    sleep();
+                } while (RequestManager.claimsNotLoaded());
 
                 if (RequestManager.getClaims() == null) throw new Exception();
                 OmmMap.claims = DrawableClaim.of(RequestManager.getClaims());
@@ -157,9 +174,17 @@ public class DrawableClaim {
             } catch (InterruptedException e) {
                 instance = null;
             } catch (Exception e) {
-                e.printStackTrace();
+                OpenMineMap.LOGGER.warn("Claims failed to load: {}", e.getMessage());
+                if (Minecraft.getInstance().player == null) {
+                    OpenMineMap.LOGGER.error("Failed to notify player of failed claim loading: Client player is null!");
+                    return;
+                }
                 Minecraft.getInstance().player.sendSystemMessage(Component.translatable("omm.error.load-claims"));
             }
+        }
+
+        private void sleep() throws InterruptedException {
+            Thread.sleep(100);
         }
     }
 

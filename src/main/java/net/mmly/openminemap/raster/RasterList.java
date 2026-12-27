@@ -15,7 +15,7 @@ public class RasterList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    public int addEntry(AnchorWidget entry) {
+    public int addEntry(@NonNull AnchorWidget entry) {
         return super.addEntry(entry);
     }
 
@@ -30,7 +30,7 @@ public class RasterList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    protected void extractSelection(GuiGraphicsExtractor graphics, AnchorWidget entry, int outlineColor) {
+    protected void extractSelection(@NonNull GuiGraphicsExtractor graphics, @NonNull AnchorWidget entry, int outlineColor) {
         //do nothing
     }
 
@@ -40,13 +40,13 @@ public class RasterList extends AbstractSelectionList<AnchorWidget> {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
+    public boolean mouseReleased(@NonNull MouseButtonEvent event) {
         for (AnchorWidget widget : children()) {
-            if (widget.isMouseOver(click.x(), click.y())) {
-                widget.mouseReleased(click);
+            if (widget.isMouseOver(event.x(), event.y())) {
+                widget.mouseReleased(event);
                 break;
             }
         }
-        return super.mouseReleased(click);
+        return super.mouseReleased(event);
     }
 }

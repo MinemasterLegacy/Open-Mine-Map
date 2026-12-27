@@ -14,7 +14,7 @@ public class SearchResult {
     public final boolean historic;
     public final double[] bounds; //y1, y2, x1, x2
 
-    public SearchResult(SearchResultType resultType, double longitude, double latitude, String name, String context, double zoom, boolean historic, double[] bounds) {
+    public SearchResult(SearchResultType resultType, double latitude, double longitude, String name, String context, double zoom, boolean historic, double[] bounds) {
         this.resultType = resultType;
         this.longitude = longitude;
         this.latitude = latitude;

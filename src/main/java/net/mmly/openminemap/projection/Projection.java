@@ -3,7 +3,6 @@ package net.mmly.openminemap.projection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 import net.mmly.openminemap.OpenMineMap;
 
 import java.io.BufferedReader;
@@ -15,13 +14,13 @@ import java.util.Optional;
 
 public class Projection {
     static void _validate_geographic_coordinates(double lat, double lon) throws CoordinateValueError {
-        if (!(-90 <= lat && lat <= 90)) {
+        if(!(-90 <= lat && lat <= 90)) {
             throw new CoordinateValueError(lat, lon);
         }
-        if (!(-180 <= lon && lon <= 180)) {
+        if(!(-180 <= lon && lon <= 180)) {
             throw new CoordinateValueError(lat, lon);
         }
-    } //done
+    }
 
     static void _validate_minecraft_coordinates(double x, double z) throws CoordinateValueError {
         if (!(-25000000 <= x && x <= 25000000)) {
@@ -30,11 +29,9 @@ public class Projection {
         if (!(-15000000 <= z && z <= 15000000)) {
             throw new CoordinateValueError(x, z);
         }
-    } //done
+    }
 
-    static final ModifiedAirOcean _projection = new ModifiedAirOcean();
-    static final GeographicProjection _upright_proj = Projection._projection;
-    static final ScaleProjection _scale_proj = new ScaleProjection();
+    static final ScaleProjection _scale_proj = new ScaleProjection(new UprightOrientation(new ModifiedAirOcean()));
 
     //returns [x, z]
     public static double[] from_geo(double lat, double lon) throws CoordinateValueError {
@@ -48,12 +45,12 @@ public class Projection {
     }
 
     static double[][] load_conformal_data() {
-        ResourceManager manager = Minecraft.getInstance().getResourceManager();
+        //System.out.println(conformal_file.getAbsolutePath());
         InputStream stream;
         int available;
 
         try {
-            Optional<Resource> conformalFile = manager.getResource(Identifier.fromNamespaceAndPath("openminemap", "conformal2.txt"));
+            Optional<Resource> conformalFile = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath("openminemap", "conformal2.txt"));
             if (conformalFile.isPresent()) {
                 stream = conformalFile.get().open();
                 available = stream.available();
@@ -69,6 +66,7 @@ public class Projection {
             //System.out.println("error: "+e.getMessage());
         }
 
+
         if (available > 0) {
             try {
                 //BufferedReader reader = new BufferedReader(new FileReader(stream));
@@ -78,7 +76,7 @@ public class Projection {
                 String[] vPair;
                 for (int i = 0; i < 33153; i++) {
                     text = reader.readLine();
-                    text = text.substring(1, text.length() - 2);
+                    text = text.substring(1, text.length()-2);
                     vPair = text.split(", ");
                     x[i][0] = Double.parseDouble(vPair[0]);
                     x[i][1] = Double.parseDouble(vPair[1]);
@@ -103,39 +101,38 @@ public class Projection {
 
         double R = GeographicProjection.EARTH_CIRCUMFERENCE / (2 * Math.PI);
 
-        double deg = Math.toDegrees(1E-7d);
+        double ddeg = Math.toDegrees(1E-7d);
 
         double[] base = Projection.from_geo(lat, lon);
-        double[] lon_off = Projection.from_geo(lat, lon + deg);
-        double[] lat_off = Projection.from_geo(lat + deg, lon);
+        double[] lonoff = Projection.from_geo(lat, lon + ddeg);
+        double[] latoff = Projection.from_geo(lat + ddeg, lon);
 
-        double dx_dl = (lon_off[0] - base[0]) / 1E-7d;
-        double dx_dp = (lat_off[0] - base[0]) / 1E-7d;
-        double dy_dl = (lon_off[1] - base[1]) / 1E-7d;
-        double dy_dp = (lat_off[1] - base[1]) / 1E-7d;
+        double dxdl = (lonoff[0] - base[0]) / 1E-7d;
+        double dxdp = (latoff[0] - base[0]) / 1E-7d;
+        double dydl = (lonoff[1] - base[1]) / 1E-7d;
+        double dydp = (latoff[1] - base[1]) / 1E-7d;
 
-        double cos_p = Math.cos(Math.toRadians(lat));
+        double cosp = Math.cos(Math.toRadians(lat));
 
-        double h = Math.sqrt(dx_dp * dx_dp + dy_dp * dy_dp) / R;
-        double k = Math.sqrt(dx_dl * dx_dl + dy_dl * dy_dl) / (cos_p * R);
+        double h = Math.sqrt(dxdp * dxdp + dydp * dydp) / R;
+        double k = Math.sqrt(dxdl * dxdl + dydl * dydl) / (cosp * R);
 
-        double s_int = Math.abs(dy_dp * dx_dl - dx_dp * dy_dl) / (R * R * cos_p * h * k);
-        double ap = Math.sqrt(h * h + k * k + 2 * h * k * s_int);
-        double bp = Math.sqrt(h * h + k * k - 2 * h * k * s_int);
+        double sint = Math.abs(dydp * dxdl - dxdp * dydl) / (R * R * cosp * h * k);
+        double ap = Math.sqrt(h * h + k * k + 2 * h * k * sint);
+        double bp = Math.sqrt(h * h + k * k - 2 * h * k * sint);
 
         double a = (ap + bp) / 2;
         double b = (ap - bp) / 2;
 
-        return new double[]{h * k * s_int, 2 * Math.asin(bp / ap), a, b};
+        return new double[]{ h * k * sint, 2 * Math.asin(bp / ap), a, b };
     }
-
 }
 
 class InvertibleVectorField {
-    private static final double ROOT3 = Math.sqrt(3);
-    private final int side_length;
-    private final double[][] vector_x;
-    private final double[][] vector_y;
+    final double ROOT3 = Math.sqrt(3);
+    final int side_length;
+    final double[][] vector_x;
+    final double[][] vector_y;
 
     InvertibleVectorField(double[][] vector_x, double[][] vector_y) {
         this.side_length = vector_x.length - 1;
@@ -148,7 +145,7 @@ class InvertibleVectorField {
         x *= this.side_length; // +
         y *= this.side_length; // +
 
-        double v = 2 * y / ROOT3;
+        double v = 2 * y / this.ROOT3;
         double u = x - v * 0.5;
 
         int u1 = Math.clamp((int) u, 0, this.side_length - 1); //+
@@ -157,62 +154,62 @@ class InvertibleVectorField {
         int flip = 1; // +
         double y3;
         double x3;
-        double val_x1;
-        double val_y1;
-        double val_x2;
-        double val_y2;
-        double val_x3;
-        double val_y3;
+        double valx1;
+        double valy1;
+        double valx2;
+        double valy2;
+        double valx3;
+        double valy3;
 
-        if (y < -ROOT3 * (x - u1 - v1 - 1) || v1 == this.side_length - u1 - 1) { //problems with vector x and vector y
-            val_x1 = this.vector_x[u1][v1]; // +
-            val_y1 = this.vector_y[u1][v1]; // +
-            val_x2 = this.vector_x[u1][v1 + 1]; // +
-            val_y2 = this.vector_y[u1][v1 + 1]; // +
-            val_x3 = this.vector_x[u1 + 1][v1]; // +
-            val_y3 = this.vector_y[u1 + 1][v1]; // +
+        if(y < -this.ROOT3 * (x - u1 - v1 - 1) || v1 == this.side_length - u1 - 1) { //problems with vectorx and vector y
+            valx1 = this.vector_x[u1][v1]; // +
+            valy1 = this.vector_y[u1][v1]; // +
+            valx2 = this.vector_x[u1][v1 + 1]; // +
+            valy2 = this.vector_y[u1][v1 + 1]; // +
+            valx3 = this.vector_x[u1 + 1][v1]; // +
+            valy3 = this.vector_y[u1 + 1][v1]; // +
 
-            y3 = 0.5 * ROOT3 * v1; // +
+            y3 = 0.5 * this.ROOT3 * v1; // +
             x3 = (u1 + 1) + 0.5 * v1; // +
         } else {
-            val_x1 = this.vector_x[u1][v1 + 1]; // +
-            val_y1 = this.vector_y[u1][v1 + 1]; // +
-            val_x2 = this.vector_x[u1 + 1][v1]; // +
-            val_y2 = this.vector_y[u1 + 1][v1]; // +
-            val_x3 = this.vector_x[u1 + 1][v1 + 1]; // +
-            val_y3 = this.vector_y[u1 + 1][v1 + 1]; // +
+            valx1 = this.vector_x[u1][v1 + 1]; // +
+            valy1 = this.vector_y[u1][v1 + 1]; // +
+            valx2 = this.vector_x[u1 + 1][v1]; // +
+            valy2 = this.vector_y[u1 + 1][v1]; // +
+            valx3 = this.vector_x[u1 + 1][v1 + 1]; // +
+            valy3 = this.vector_y[u1 + 1][v1 + 1]; // +
 
             flip = -1; // +
             y = -y; // +
 
-            y3 = -(0.5 * ROOT3 * (v1 + 1)); // +
+            y3 = -(0.5 * this.ROOT3 * (v1 + 1)); // +
             x3 = (u1 + 1) + 0.5 * (v1 + 1); // +
         }
-        //System.out.println(val_x1);
+        //System.out.println(valx1);
 
-        double w1 = -(y - y3) / ROOT3 - (x - x3); // +
-        double w2 = 2 * (y - y3) / ROOT3; // +
+        double w1 = -(y - y3) / this.ROOT3 - (x - x3); // +
+        double w2 = 2 * (y - y3) / this.ROOT3; // +
         double w3 = 1 - w1 - w2; // +
 
-        double val_x = val_x1 * w1 + val_x2 * w2 + val_x3 * w3; // +
-        double val_y = val_y1 * w1 + val_y2 * w2 + val_y3 * w3; // +
+        double val_x = valx1 * w1 + valx2 * w2 + valx3 * w3; // +
+        double val_y = valy1 * w1 + valy2 * w2 + valy3 * w3; // +
 
-        double df_dx = (val_x3 - val_x1) * this.side_length; // +
-        double df_dy = this.side_length * flip * (2 * val_x2 - val_x1 - val_x3) / ROOT3; // +
-        double dg_dx = (val_y3 - val_y1) * this.side_length; // +
-        double dg_dy = this.side_length * flip * (2 * val_y2 - val_y1 - val_y3) / ROOT3; // +
+        double dfdx = (valx3 - valx1) * this.side_length; // +
+        double dfdy = this.side_length * flip * (2 * valx2 - valx1 - valx3) / this.ROOT3; // +
+        double dgdx = (valy3 - valy1) * this.side_length; // +
+        double dgdy = this.side_length * flip * (2 * valy2 - valy1 - valy3) / this.ROOT3; // +
 
-        return new double[]{val_x, val_y, df_dx, df_dy, dg_dx, dg_dy}; // +
+        return new double[] {val_x, val_y, dfdx, dfdy, dgdx, dgdy}; // +
     } //done
 
     double[] apply_newtons_method(double expected_f, double expected_g, double x_est, double y_est) {
         double[] itv;
         double val_x;
         double val_y;
-        double df_dx;
-        double df_dy;
-        double dg_dx;
-        double dg_dy;
+        double dfdx;
+        double dfdy;
+        double dgdx;
+        double dgdy;
         double f;
         double g;
         double determinant;
@@ -221,68 +218,106 @@ class InvertibleVectorField {
             itv = this.get_interpolated_vector(x_est, y_est); //something here
             val_x = itv[0];
             val_y = itv[1];
-            df_dx = itv[2];
-            df_dy = itv[3];
-            dg_dx = itv[4];
-            dg_dy = itv[5];
+            dfdx = itv[2];
+            dfdy = itv[3];
+            dgdx = itv[4];
+            dgdy = itv[5];
 
             f = val_x - expected_f;
             g = val_y - expected_g;
 
-            determinant = 1.0 / (df_dx * dg_dy - df_dy * dg_dx);
+            determinant = 1.0 / (dfdx * dgdy - dfdy * dgdx);
 
-            x_est -= determinant * (dg_dy * f - df_dy * g);
-            y_est -= determinant * (-dg_dx * f + df_dx * g);
+            x_est -= determinant * (dgdy * f - dfdy * g);
+            y_est -= determinant * (-dgdx * f + dfdx * g);
         }
-        return new double[]{x_est, y_est};
+        return new double[] {x_est, y_est};
     } //done
 
 } //done
 
-class ScaleProjection extends ProjectionTransform {
-    static final double scale_x = 7318261.522857145;
-    static final double scale_y = 7318261.522857145;
-
-    ScaleProjection() {
-        super();
-    }
+class UprightOrientation extends ProjectionTransform {
+    UprightOrientation(GeographicProjection input_projection) {
+        super(input_projection);
+    } //done
 
     @Override
     double[] to_geo(double x, double y) {
-        return this.input.to_geo(x / scale_x, y / scale_y);
+        return this.input.to_geo(x, -y);
     } //done
 
     @Override
     double[] from_geo(double lon, double lat) {
+        //System.out.println("ll: "+lon+", "+lat);
         double[] coords = this.input.from_geo(lon, lat);
-        return new double[]{coords[0] * scale_x, coords[1] * scale_y};
+        return new double[] {coords[0], -coords[1]};
+    } //done
+
+    @Override
+    boolean upright() {
+        return !this.input.upright();
     } //done
 
     @Override
     double[] bounds() {
         double[] bounds = this.input.bounds();
-        return new double[]{bounds[0] * scale_x, bounds[1] * scale_y, bounds[2] * scale_x, bounds[3] * scale_y};
+        return new double[] {bounds[0], -bounds[3], bounds[2], -bounds[1]};
+    }
+}
+
+class ScaleProjection extends ProjectionTransform {
+    final double scale_x;
+    final double scale_y;
+    ScaleProjection(GeographicProjection input_projection) {
+        super(input_projection);
+        this.scale_x = 7318261.522857145;
+        this.scale_y = 7318261.522857145;
+    } //done
+
+    @Override
+    double[] to_geo(double x, double y) {
+        return this.input.to_geo(x / this.scale_x, y / this.scale_y);
+    } //done
+
+    @Override
+    double[] from_geo(double lon, double lat) {
+        double[] coords = this.input.from_geo(lon, lat);
+        return new double[] {coords[0] * this.scale_x, coords[1] * this.scale_y};
+    } //done
+
+    @Override
+    boolean upright() {
+        if (this.scale_y < 0) {
+            return !this.input.upright();
+        } else {
+            return this.input.upright();
+        }
+    } //done
+
+    @Override
+    double[] bounds() {
+        double[] bounds = this.input.bounds();
+        return new double[] {bounds[0] * this.scale_x, bounds[1] * this.scale_y, bounds[2] * this.scale_x, bounds[3] * this.scale_y};
     } //done
 
     @Override
     double meters_per_unit() {
         double base_mpu = this.input.meters_per_unit();
-        double scale_factor = Math.sqrt((scale_x * scale_x + scale_y * scale_y) / 2);
+        double scale_factor = Math.sqrt((this.scale_x * this.scale_x + this.scale_y * this.scale_y) / 2);
         return (base_mpu / scale_factor);
     } //done
 } //done
 
 abstract class GeographicProjection {
     static final double EARTH_CIRCUMFERENCE = 40075017.0F;
-    //static final double EARTH_POLAR_CIRCUMFERENCE = 40008000.0F;
 
     double[] to_geo(double x, double y) {
-        return new double[]{x, y};
+        return new double[] {x, y};
     } //done
 
     double[] from_geo(double lon, double lat) {
         //System.out.println("a: "+lon+", "+lat);
-        return new double[]{lon, lat};
+        return new double[] {lon, lat};
     } //done
 
     double meters_per_unit() {
@@ -290,7 +325,7 @@ abstract class GeographicProjection {
     } //done
 
     double[] bounds() {
-        double[] coords = new double[]{this.from_geo(-180, 0)[0], this.from_geo(0, -90)[1], this.from_geo(180, 0)[0], this.from_geo(0, 90)[1]};
+        double[] coords = new double[] {this.from_geo(-180, 0)[0], this.from_geo(0, -90)[1], this.from_geo(180, 0)[0], this.from_geo(0, 90)[1]};
         if (coords[0] > coords[2]) {
             double placeholder = coords[0];
             coords[0] = coords[2];
@@ -313,9 +348,8 @@ abstract class GeographicProjection {
 
 abstract class ProjectionTransform extends GeographicProjection {
     final GeographicProjection input;
-
-    ProjectionTransform() {
-        this.input = Projection._upright_proj;
+    ProjectionTransform(GeographicProjection input_projection) {
+        this.input = input_projection;
     } //done
 
     @Override
@@ -330,16 +364,16 @@ abstract class ProjectionTransform extends GeographicProjection {
 
     @Override
     double meters_per_unit() {
-        return this.input.meters_per_unit();
+        return  this.input.meters_per_unit();
     } //done
-} //done
+}
 
 class AirOcean extends GeographicProjection {
-    static final double ARC = 2 * Math.asin(Math.sqrt(5 - Math.sqrt(5)) / Math.sqrt(10));
-    static final double TO_RADIANS = Math.PI / 180;
-    static final double ROOT3 = Math.sqrt(3);
+    final double ARC = 2 * Math.asin(Math.sqrt(5 - Math.sqrt(5)) / Math.sqrt(10));
+    final double TO_RADIANS = Math.PI / 180;
+    final double ROOT3 = Math.sqrt(3);
 
-    static final double[][] _VERT_RAW = {
+    final double[][] _VERT_RAW = {
             {10.536199, 64.700000},
             {-5.245390, 2.300882},
             {58.157706, 10.447378},
@@ -353,7 +387,7 @@ class AirOcean extends GeographicProjection {
             {-57.700000, -39.100000},
             {-169.463800, -64.700000},
     };
-    static final int[][] ISO = {
+    final int[][] ISO = {
             {2, 1, 6},
             {1, 0, 2},
             {0, 1, 5},
@@ -377,7 +411,7 @@ class AirOcean extends GeographicProjection {
             {11, 6, 7},
             {3, 7, 8},
     };
-    static final int[][] CENTER_MAP_RAW = {
+    final int[][] CENTER_MAP_RAW = {
             {-3, 7},
             {-2, 5},
             {-1, 7},
@@ -401,25 +435,24 @@ class AirOcean extends GeographicProjection {
             {-5, -5},
             {-2, -7}
     };
-    static final int[] FLIP_TRIANGLE = {
+    final int[] FLIP_TRIANGLE = {
             1, 0, 1, 0, 0,
             1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
             1, 1, 1, 0, 0,
             1, 0
     };
-    static final int[][] FACE_ON_GRID = {
+    final int[][] FACE_ON_GRID = {
             {-1, -1, 0, 1, 2, -1, -1, 3, -1, 4, -1},
             {-1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14},
             {20, 19, 15, 21, 16, -1, 17, 18, -1, -1, -1},
     };
-    static final double Z = Math.sqrt(5 + 2 * Math.sqrt(5)) / Math.sqrt(15);
-    static final double EL = Math.sqrt(8) / Math.sqrt(5 + Math.sqrt(5));
-    static final double EL6 = EL / 6;
-    static final double DVE = Math.sqrt(3 + Math.sqrt(5)) / Math.sqrt(5 + Math.sqrt(5));
-    static final double R = -3 * EL6 / DVE;
+    final double Z = Math.sqrt(5 + 2 * Math.sqrt(5)) / Math.sqrt(15);
+    final double EL = Math.sqrt(8) / Math.sqrt(5 + Math.sqrt(5));
+    final double EL6 = EL / 6;
+    final double DVE = Math.sqrt(3 + Math.sqrt(5)) / Math.sqrt(5 + Math.sqrt(5));
+    final double R = -3 * EL6 / DVE;
 
     final double[] OUT_OF_BOUNDS = {Double.NaN, Double.NaN};
-    //int newton = 5;
 
     double[][] CENTER_MAP;
     double[][] VERT;
@@ -438,23 +471,23 @@ class AirOcean extends GeographicProjection {
         double lon;
         double lat;
         int i = 0;
-        for (double[] vertex : _VERT_RAW) {
-            lon = vertex[0] * TO_RADIANS;
-            lat = (90 - vertex[1]) * TO_RADIANS;
-            this.VERT[i] = new double[]{lon, lat};
+        for (double[] vertex : this._VERT_RAW) {
+            lon = vertex[0] * this.TO_RADIANS;
+            lat = (90 - vertex[1]) * this.TO_RADIANS;
+            this.VERT[i] = new double[] {lon, lat};
             i++;
         }
     } //done
 
     void _initialize_centers() {
-        this.CENTER_MAP = new double[CENTER_MAP_RAW.length][3];
+        this.CENTER_MAP = new double[this.CENTER_MAP_RAW.length][3];
         double x;
         double y;
         int i = 0;
-        for (int[] center : CENTER_MAP_RAW) {
-            x = center[0] * 0.5 * ARC;
-            y = center[1] * ARC * ROOT3 / 12;
-            this.CENTER_MAP[i] = new double[]{x, y};
+        for (int[] center : this.CENTER_MAP_RAW) {
+            x = center[0] * 0.5 * this.ARC;
+            y = center[1] * this.ARC * this.ROOT3 / 12;
+            this.CENTER_MAP[i] = new double[] {x, y};
             i++;
         }
     } //done
@@ -476,9 +509,9 @@ class AirOcean extends GeographicProjection {
         double[] v;
 
         for (int i = 0; i < 22; i++) {
-            a = cart(this.VERT[ISO[i][0]][0], this.VERT[ISO[i][0]][1]);
-            b = cart(this.VERT[ISO[i][1]][0], this.VERT[ISO[i][1]][1]);
-            c = cart(this.VERT[ISO[i][2]][0], this.VERT[ISO[i][2]][1]);
+            a = _cart(this.VERT[this.ISO[i][0]][0], this.VERT[this.ISO[i][0]][1]);
+            b = _cart(this.VERT[this.ISO[i][1]][0], this.VERT[this.ISO[i][1]][1]);
+            c = _cart(this.VERT[this.ISO[i][2]][0], this.VERT[this.ISO[i][2]][1]);
 
             x_sum = a[0] + b[0] + c[0];
             y_sum = a[1] + b[1] + c[1];
@@ -493,20 +526,20 @@ class AirOcean extends GeographicProjection {
             c_lon = Math.atan2(y_sum, x_sum);
             c_lat = Math.atan2(Math.sqrt(x_sum * x_sum + y_sum * y_sum), z_sum);
 
-            v = this.y_rot(this.VERT[ISO[i][0]][0] - c_lon, this.VERT[ISO[i][0]][1], -c_lat);
+            v = this._y_rot(this.VERT[this.ISO[i][0]][0] - c_lon, this.VERT[this.ISO[i][0]][1], -c_lat);
 
             this.ROTATION_MATRIX[i] = _produce_zyz_rotation_matrix(-c_lon, -c_lat, (Math.PI / 2) - v[0]);
             this.INVERSE_ROTATION_MATRIX[i] = _produce_zyz_rotation_matrix(v[0] - (Math.PI / 2), c_lat, c_lon);
         }
     } //done
 
-    static double[] cart(double longitude, double phi) {
+    static double[] _cart(double longitude, double phi) {
         double sin_phi = Math.sin(phi);
-        return new double[]{sin_phi * Math.cos(longitude), sin_phi * Math.sin(longitude), Math.cos(phi)};
+        return new double[] {sin_phi * Math.cos(longitude), sin_phi * Math.sin(longitude), Math.cos(phi)};
     } //done
 
-    double[] y_rot(double longitude, double phi, double rot) {
-        double[] c = cart(longitude, phi);
+    double[] _y_rot(double longitude, double phi, double rot) {
+        double[] c = _cart(longitude, phi);
 
         double x = c[0];
         double new_x = c[2] * Math.sin(rot) + x * Math.cos(rot);
@@ -517,7 +550,7 @@ class AirOcean extends GeographicProjection {
         double c_y = c[1] / mag;
         new_z /= mag;
 
-        return new double[]{
+        return new double[] {
                 Math.atan2(c_y, new_x),
                 Math.atan2(Math.sqrt(new_x * new_x + c_y * c_y), new_z)
         };
@@ -546,7 +579,7 @@ class AirOcean extends GeographicProjection {
         out[2][2] = cos_b;
 
         return out;
-    } //done
+    }
 
     int _find_triangle(double x, double y, double z) {
         double min_dist = Double.MAX_VALUE; //was originally infinity
@@ -573,11 +606,11 @@ class AirOcean extends GeographicProjection {
         }
 
         return face;
-    } //done
+    }
 
     int _find_triangle_grid(double x, double y) {
-        double x_p = x / ARC;
-        double y_p = y / (ARC * ROOT3);
+        double x_p = x / this.ARC;
+        double y_p = y / (this.ARC * this.ROOT3);
         int row;
         double x_r;
         double y_r;
@@ -615,62 +648,62 @@ class AirOcean extends GeographicProjection {
             return -1;
         }
 
-        return FACE_ON_GRID[row][col];
-    } //done
+        return this.FACE_ON_GRID[row][col];
+    }
 
     double[] _triangle_transform(double x, double y, double z) {
-        double s = Z / z;
+        double s = this.Z / z;
 
         double x_p = s * x;
         double y_p = s * y;
 
-        double a = Math.atan((2 * y_p / ROOT3 - EL6) / DVE);
-        double b = Math.atan((x_p - y_p / ROOT3 - EL6) / DVE);
-        double c = Math.atan((-x_p - y_p / ROOT3 - EL6) / DVE);
+        double a = Math.atan((2 * y_p / this.ROOT3 - this.EL6) / this.DVE);
+        double b = Math.atan((x_p - y_p / this.ROOT3 - this.EL6) / this.DVE);
+        double c = Math.atan((-x_p - y_p / this.ROOT3 - this.EL6) / this.DVE);
 
-        return new double[]{0.5 * (b - c), (2 * a - b - c) / (2 * ROOT3)};
-    } //done
+        return new double[] {0.5 * (b - c), (2 * a - b - c) / (2 * this.ROOT3)};
+    }
 
     double[] _inverse_triangle_transform_newton(double x_pp, double y_pp) {
-        double tan_a_off = Math.tan(ROOT3 * y_pp + x_pp);
+        double tan_a_off = Math.tan(this.ROOT3 * y_pp + x_pp);
         double tan_b_off = Math.tan(2 * x_pp);
 
-        double a_number = tan_a_off * tan_a_off + 1;
-        double b_number = tan_b_off * tan_b_off + 1;
+        double a_numer = tan_a_off * tan_a_off + 1;
+        double b_numer = tan_b_off * tan_b_off + 1;
 
         double tan_a = tan_a_off;
         double tan_b = tan_b_off;
         double tan_c = 0.0;
 
-        double a_denominator = 1.0;
-        double b_denominator = 1.0;
+        double a_denom = 1.0;
+        double b_denom = 1.0;
 
         double f;
         double f_p;
 
         for (int i = 0; i < 5; i++) {
-            f = tan_a + tan_b + tan_c - R;
-            f_p = a_number * a_denominator * a_denominator + b_number * b_denominator * b_denominator + 1;
+            f = tan_a + tan_b + tan_c - this.R;
+            f_p = a_numer * a_denom * a_denom + b_numer * b_denom * b_denom + 1;
 
             tan_c -= f / f_p;
 
-            a_denominator = 1 / (1 - tan_c * tan_a_off);
-            b_denominator = 1 / (1 - tan_c * tan_b_off);
+            a_denom = 1 / (1 - tan_c * tan_a_off);
+            b_denom = 1 / (1 - tan_c * tan_b_off);
 
-            tan_a = (tan_c + tan_a_off) * a_denominator;
-            tan_b = (tan_c + tan_b_off) * b_denominator;
+            tan_a = (tan_c + tan_a_off) * a_denom;
+            tan_b = (tan_c + tan_b_off) * b_denom;
         }
 
-        double y_p = ROOT3 * (DVE * tan_a + EL6) / 2;
-        double x_p = DVE * tan_b + y_p / ROOT3 + EL6;
+        double y_p = this.ROOT3 * (this.DVE * tan_a + this.EL6) / 2;
+        double x_p = this.DVE * tan_b + y_p / this.ROOT3 + this.EL6;
 
-        double x_p_over_z = x_p / Z;
-        double y_p_over_z = y_p / Z;
+        double x_p_over_z = x_p / this.Z;
+        double y_p_over_z = y_p / this.Z;
 
         double z = 1 / Math.sqrt(1 + x_p_over_z * x_p_over_z + y_p_over_z * y_p_over_z);
 
-        return new double[]{z * x_p_over_z, z * y_p_over_z, z};
-    } //done
+        return new double[] {z * x_p_over_z, z * y_p_over_z, z};
+    }
 
     double[] _inverse_triangle_transform(double x, double y) {
         return this._inverse_triangle_transform_newton(x, y);
@@ -681,8 +714,8 @@ class AirOcean extends GeographicProjection {
         //System.out.println("a: "+lon+", "+lat);
         lat = 90 - lat;
 
-        double lon_rad = lon * TO_RADIANS;
-        double lat_rad = lat * TO_RADIANS;
+        double lon_rad = lon * this.TO_RADIANS;
+        double lat_rad = lat * this.TO_RADIANS;
 
         double sin_phi = Math.sin(lat_rad);
 
@@ -709,15 +742,15 @@ class AirOcean extends GeographicProjection {
         double out_y = out[1];
         //System.out.println("c: "+out_x+", "+out_y);
 
-        if (FLIP_TRIANGLE[face] != 0) {
+        if (this.FLIP_TRIANGLE[face] != 0) {
             out_x = -out_x;
             out_y = -out_y;
         }
 
         double orig_x = out_x;
-        if (((face == 15 && orig_x > out_y * ROOT3) || face == 14) && orig_x > 0) {
-            out_x = 0.5 * orig_x - 0.5 * ROOT3 * out_y;
-            out_y = 0.5 * ROOT3 * orig_x + 0.5 * out_y;
+        if (((face == 15 && orig_x > out_y * this.ROOT3) || face == 14) && orig_x > 0) {
+            out_x = 0.5 * orig_x - 0.5 * this.ROOT3 * out_y;
+            out_y = 0.5 * this.ROOT3 * orig_x + 0.5 * out_y;
             face += 6;
         }
 
@@ -725,7 +758,7 @@ class AirOcean extends GeographicProjection {
         out_y += this.CENTER_MAP[face][1];
 
         //System.out.println("b: "+out_x+", "+out_y);
-        return new double[]{out_x, out_y};
+        return new double[] {out_x, out_y};
     } //done
 
     @Override
@@ -741,15 +774,15 @@ class AirOcean extends GeographicProjection {
 
         if (face == 14 && x > 0) {
             return this.OUT_OF_BOUNDS;
-        } else if (face == 20 && -y * ROOT3 > x) {
+        } else if (face == 20 && -y * this.ROOT3 > x) {
             return this.OUT_OF_BOUNDS;
-        } else if (face == 15 && x > 0 && x > y * ROOT3) {
+        } else if (face == 15 && x > 0 && x > y * this.ROOT3) {
             return this.OUT_OF_BOUNDS;
-        } else if (face == 21 && (x < 0 || -y * ROOT3 > x)) {
+        } else if (face == 21 && (x < 0 || -y * this.ROOT3 > x)) {
             return this.OUT_OF_BOUNDS;
         }
 
-        if (FLIP_TRIANGLE[face] != 0) {
+        if (this.FLIP_TRIANGLE[face] != 0) {
             x = -x;
             y = -y;
         }
@@ -770,12 +803,12 @@ class AirOcean extends GeographicProjection {
                 y_3d * inverse_rotation_matrix[2][1] +
                 z_3d * inverse_rotation_matrix[2][2]);
 
-        double lon = Math.atan2(y_p, x_p) / TO_RADIANS;
-        double lat = 90 - Math.acos(z_p) / TO_RADIANS;
+        double lon = Math.atan2(y_p, x_p) / this.TO_RADIANS;
+        double lat = 90 - Math.acos(z_p) / this.TO_RADIANS;
 
-        return new double[]{lat, lon};
+        return new double[] {lat, lon};
     } //done
-} //done
+}
 
 class ConformalEstimate extends AirOcean {
     final double VECTOR_SCALE_FACTOR = 1 / 1.1473979730192934;
@@ -815,31 +848,31 @@ class ConformalEstimate extends AirOcean {
         double orig_x = c[0];
         double orig_y = c[1];
 
-        c[0] /= ARC;
-        c[1] /= ARC;
+        c[0] /= this.ARC;
+        c[1] /= this.ARC;
 
         c[0] += 0.5;
-        c[1] += ROOT3 / 6;
+        c[1] += this.ROOT3 / 6;
 
         double[] corrected = this.inverse.apply_newtons_method(orig_x, orig_y, c[0], c[1]);
 
         c[0] = corrected[0] - 0.5;
-        c[1] = corrected[1] - ROOT3 / 6;
+        c[1] = corrected[1] - this.ROOT3 / 6;
 
-        c[0] *= ARC;
-        c[1] *= ARC;
+        c[0] *= this.ARC;
+        c[1] *= this.ARC;
 
-        return new double[]{c[0], c[1]};
+        return new double[] {c[0], c[1]};
 
     } //done
 
     @Override
     double[] _inverse_triangle_transform(double x, double y) {
-        x /= ARC;
-        y /= ARC;
+        x /= this.ARC;
+        y /= this.ARC;
 
         x += 0.5;
-        y += ROOT3 / 6;
+        y += this.ROOT3 / 6;
 
         double[] corrected = this.inverse.get_interpolated_vector(x, y);
 
@@ -854,17 +887,17 @@ class ConformalEstimate extends AirOcean {
 
 class ModifiedAirOcean extends ConformalEstimate {
 
-    private static final double THETA = -150 * TO_RADIANS;
-    private static final double SIN_THETA = Math.sin(THETA);
-    private static final double COS_THETA = Math.cos(THETA);
+    final double THETA = -150 * TO_RADIANS;
+    final double SIN_THETA = Math.sin(THETA);
+    final double COS_THETA = Math.cos(THETA);
 
-    private static final double BERING_X = -0.3420420960118339;
-    private static final double BERING_Y = -0.322211064085279;
-    private static final double ARCTIC_Y = -0.2;
+    final double BERING_X = -0.3420420960118339;
+    final double BERING_Y = -0.322211064085279;
+    final double ARCTIC_Y = -0.2;
 
-    private static final double ALEUTIAN_Y = -0.5000446805492526;
-    private static final double ALEUTIAN_XL = -0.5149231279757507;
-    private static final double ALEUTIAN_XR = -0.45;
+    final double ALEUTIAN_Y = -0.5000446805492526;
+    final double ALEUTIAN_XL = -0.5149231279757507;
+    final double ALEUTIAN_XR = -0.45;
 
     final double ARCTIC_M;
     final double ARCTIC_B;
@@ -873,13 +906,13 @@ class ModifiedAirOcean extends ConformalEstimate {
 
     ModifiedAirOcean() {
         super();
-        this.ARCTIC_M = ((ARCTIC_Y - ROOT3 * ARC / 4) /
-                (BERING_X - (-0.5 * ARC)));
-        this.ARCTIC_B = ARCTIC_Y - this.ARCTIC_M * BERING_X;
+        this.ARCTIC_M = ((this.ARCTIC_Y - this.ROOT3 * this.ARC / 4) /
+                (this.BERING_X - (-0.5 * this.ARC)));
+        this.ARCTIC_B = this.ARCTIC_Y - this.ARCTIC_M * this.BERING_X;
 
-        this.ALEUTIAN_M = ((BERING_Y - ALEUTIAN_Y) /
-                (BERING_X - ALEUTIAN_XR));
-        this.ALEUTIAN_B = BERING_Y - this.ALEUTIAN_M * BERING_X;
+        this.ALEUTIAN_M = ((this.BERING_Y - this.ALEUTIAN_Y) /
+                (this.BERING_X - this.ALEUTIAN_XR));
+        this.ALEUTIAN_B = this.BERING_Y - this.ALEUTIAN_M * this.BERING_X;
     }
 
     boolean _is_eurasian_part(double x, double y) {
@@ -887,21 +920,21 @@ class ModifiedAirOcean extends ConformalEstimate {
         if (x > 0) {
             return false;
         }
-        if (x < -0.5 * ARC) {
+        if (x < -0.5 * this.ARC) {
             return true;
         }
 
-        if (y > ROOT3 * ARC / 4) {
+        if (y > this.ROOT3 * this.ARC / 4) {
             return x < 0;
         }
 
-        if (y < ALEUTIAN_Y) {
-            return y < (ALEUTIAN_Y + ALEUTIAN_XL) - x;
+        if (y < this.ALEUTIAN_Y) {
+            return y < (this.ALEUTIAN_Y + this.ALEUTIAN_XL) - x;
         }
 
-        if (y > BERING_Y) {
-            if (y < ARCTIC_Y) {
-                return x < BERING_X;
+        if (y > this.BERING_Y) {
+            if (y < this.ARCTIC_Y) {
+                return x < this.BERING_X;
             }
             return y < this.ARCTIC_M * x + this.ARCTIC_B;
         }
@@ -914,53 +947,54 @@ class ModifiedAirOcean extends ConformalEstimate {
         double x = c[0];
         double y = c[1];
 
-        boolean isEurasianPart = this._is_eurasian_part(x, y);
+        boolean easia = this._is_eurasian_part(x, y);
+        //System.out.println(easia);
 
-        y -= 0.75 * ARC * ROOT3;
+        y -= 0.75 * this.ARC * this.ROOT3;
 
-        if (isEurasianPart) {
-            x += ARC;
+        if (easia) {
+            x += this.ARC;
 
             double t = x;
-            x = COS_THETA * x - SIN_THETA * y;
-            y = SIN_THETA * t + COS_THETA * y;
+            x = this.COS_THETA * x - this.SIN_THETA * y;
+            y = this.SIN_THETA * t + this.COS_THETA * y;
         } else {
-            x -= ARC;
+            x -= this.ARC;
         }
 
         c[0] = y;
         c[1] = -x;
 
-        return new double[]{c[0], c[1]};
+        return new double[] {c[0], c[1]};
     } //done
 
     @Override
     double[] to_geo(double x, double y) {
-        boolean isEurasianPart;
+        boolean easia;
         if (y < 0) {
-            isEurasianPart = x > 0;
-        } else if (y > ARC / 2) {
-            isEurasianPart = x > -ROOT3 * ARC / 2;
+            easia = x > 0;
+        } else if (y > this.ARC / 2) {
+            easia = x > -this.ROOT3 * this.ARC / 2;
         } else {
-            isEurasianPart = y * -ROOT3 < x;
+            easia = y * -this.ROOT3 < x;
         }
 
         double t = x;
         x = -y;
         y = t;
 
-        if (isEurasianPart) {
+        if (easia) {
             t = x;
-            x = COS_THETA * x + SIN_THETA * y;
-            y = COS_THETA * y - SIN_THETA * t;
-            x -= ARC;
+            x = this.COS_THETA * x + this.SIN_THETA * y;
+            y = this.COS_THETA * y - this.SIN_THETA * t;
+            x -= this.ARC;
         } else {
-            x += ARC;
+            x += this.ARC;
         }
 
-        y += 0.75 * ARC * ROOT3;
+        y += 0.75 * this.ARC * this.ROOT3;
 
-        if (isEurasianPart != this._is_eurasian_part(x, y)) {
+        if (easia != this._is_eurasian_part(x, y)) {
             return OUT_OF_BOUNDS;
         }
         return super.to_geo(x, y);
@@ -968,11 +1002,11 @@ class ModifiedAirOcean extends ConformalEstimate {
 
     @Override
     double[] bounds() {
-        return new double[]{
-                -1.5 * ARC * ROOT3,
-                -1.5 * ARC,
-                3 * ARC,
-                ROOT3 * ARC
+        return new double[] {
+                -1.5 * this.ARC * this.ROOT3,
+                -1.5 * this.ARC,
+                3 * this.ARC,
+                this.ROOT3 * this.ARC
         };
     } //done
 
